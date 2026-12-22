@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lakshan Pro – Face and Palm Reading Studio</title>
+<meta name="claude:search" content="A professional face reading and palmistry consultation studio with in-browser AI. Practitioners upload face and palm photos; the app detects facial proportions, hand shape and palm lines automatically, then builds a reading report with trait scores. Dark premium consulting software with client history, knowledge base and backups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1716;--panel:#12211f;--card:#172a27;--line:#24403b;--ink:#eef2ec;--mut:#9fb3ad;--acc:#d9925f;--acc2:#5fb8a3;--bad:#e06b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 .5em}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:#0e1c1a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--acc)}.btn.p{background:var(--acc);color:#1a0f08;border-color:var(--acc)}.btn.d{color:var(--bad)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{color:var(--mut);font-weight:500}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:26px}.brand svg{flex:none}
+.brand b{font-family:Marcellus,serif;font-size:22px;font-weight:400;display:block}.brand small{color:var(--mut);font-size:12px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
+nav button.on,nav button:hover{background:var(--card);color:var(--ink)}nav button.on{box-shadow:inset 3px 0 var(--acc)}
+.side-foot{position:absolute;bottom:18px;left:14px;right:14px;font-size:12px;color:var(--mut)}
+main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
+@media(max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}.brand{margin-bottom:8px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.side-foot{display:none}}
+</style>
+<div class="app">
+<aside>
+ <div class="brand">
+  <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="#d9925f" stroke-width="1.5"/><path d="M13 30c0-6 1-12 2-16m3 16c0-7 0-13 1-18m3 18c0-7 0-12 1-16m3 16c0-5 0-9 1-12M12 30c2 4 14 4 16 0" fill="none" stroke="#5fb8a3" stroke-width="1.6" stroke-linecap="round"/><path d="M15 24c3-2 7-2 10 1" fill="none" stroke="#d9925f" stroke-width="1.3"/></svg>
+  <div><b>Lakshan Pro</b><small>Face &amp; Palm Reading Studio</small></div>
+ </div>
+ <nav id="nav">
+  <button data-v="dash" class="on">Dashboard</button>
+  <button data-v="new">New reading</button>
+  <button data-v="hist">Clients &amp; history</button>
+  <button data-v="kb">Knowledge base</button>
+  <button data-v="set">Settings &amp; backup</button>
+ </nav>
+ <div class="side-foot">Data stays in this browser. Export a backup regularly.</div>
+</aside>
+<main id="main"><p style="color:var(--mut)">Loading studio…</p></main>
+</div>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.head h1{font-size:clamp(30px,4vw,46px);margin:0}.head p{margin:4px 0 0;color:var(--mut)}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat b{display:block;font-family:Marcellus,serif;font-size:38px;font-weight:400;color:var(--acc)}.stat span{color:var(--mut);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;background:linear-gradient(120deg,#173330,#12211f);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,34px);margin-bottom:22px}
+.hero svg{width:100%;height:auto;max-height:300px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,22px);margin-bottom:18px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.steps button{flex:1 1 140px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left;min-height:44px;color:var(--mut)}
+.steps button b{display:block;color:var(--ink);font-weight:600}.steps button.on{border-color:var(--acc);background:#1d2f2b}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px}
+.feat .f{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.feat .f p{margin:8px 0 0;font-size:14px;color:var(--mut);min-height:1em}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
+.pad{background:#0a1312;border:1px dashed var(--line);border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;min-height:240px}
+.pad canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.pad .empty{color:var(--mut);padding:30px;text-align:center;font-size:14px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:40px;display:inline-flex;gap:6px;align-items:center}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}.chip.on{border-color:var(--ink);background:#22403a}
+.marks{display:flex;flex-wrap:wrap;gap:8px}.marks label{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);font-size:14px;margin:0;cursor:pointer;min-height:44px}
+.marks input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:13px;color:var(--mut)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1a0f08;padding:12px 20px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:90vw}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8;padding:16px}.modal>div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:440px;width:100%}
+.b{font-style:normal;font-size:11px;font-weight:600;background:#1f4a42;color:#a8f0de;border-radius:6px;padding:2px 7px;margin-left:4px;white-space:nowrap}.b.e{background:#4a3520;color:#ffd2a8}
+.st{font-size:13px;margin:8px 0 0;min-height:1.2em;color:var(--mut)}.st.busy{color:var(--acc)}.st.busy::before{content:'';display:inline-block;width:10px;height:10px;border:2px solid var(--acc);border-right-color:transparent;border-radius:50%;margin-right:8px;animation:sp 1s linear infinite;vertical-align:-1px}.st.ok{color:var(--acc2)}.st.warn{color:#e6b35a}.st.err{color:var(--bad)}@keyframes sp{to{transform:rotate(360deg)}}
+.rep table td{font-size:13px;padding:4px 6px;border-bottom:1px solid #e3d8c9}
+.kb h3{color:var(--acc);margin-top:18px}.kb dl{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:6px 16px;margin:0}.kb dt{font-weight:600}.kb dd{margin:0;color:var(--mut);font-size:15px}
+@media(max-width:600px){.kb dl{grid-template-columns:1fr}.kb dd{margin-bottom:8px}}
+</style>
+
+<style>
+/* Report */
+.rep{background:#fbf8f3;color:#1e1a16;border-radius:14px;padding:clamp(18px,4vw,44px);font-size:15px}
+.rep h2{font-size:30px;margin:0;color:#173330}.rep h3{font-size:21px;color:#173330;border-bottom:1px solid #e3d8c9;padding-bottom:6px;margin:26px 0 10px}
+.rep .rh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-bottom:2px solid #d9925f;padding-bottom:14px}
+.rep .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:6px 18px;margin:16px 0;font-size:14px}.rep .meta span{color:#7a6e62}
+.rep .imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}.rep .imgs figure{margin:0}.rep .imgs img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.rep figcaption{font-size:12px;color:#7a6e62;text-align:center}
+.rep ul{padding-left:18px;margin:6px 0}.rep li{margin:4px 0}.rep li b{color:#173330}
+.bars .r{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) 40px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bars .t{height:10px;background:#ece3d6;border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:#d9925f;border-radius:6px}
+.rep .disc{margin-top:28px;font-size:12px;color:#7a6e62;border-top:1px solid #e3d8c9;padding-top:10px}
+.rep .sig{display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;margin-top:34px;font-size:14px}.rep .sig div{border-top:1px solid #1e1a16;padding-top:6px;min-width:180px}
+@media print{body{background:#fff}.app>aside,.noprint,.steps,#toast{display:none!important}.app{display:block}main{padding:0;max-width:none}.box{border:0;padding:0;background:none}.rep{border-radius:0;padding:0}.rep h3{break-after:avoid}.rep .imgs,.bars{break-inside:avoid}}
+</style>
+<div id="toast" role="status"></div>
+<div class="modal" id="modal"><div><h3 id="mt">Confirm</h3><p id="mb" style="color:var(--mut)"></p><div class="acts"><button class="btn p" id="myes">Yes</button><button class="btn" id="mno">Cancel</button></div></div></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script>
+{
+/* ---------------- Knowledge data ---------------- */
+const TN={L:'Leadership',I:'Intellect',E:'Emotional warmth',C:'Creativity',P:'Practicality',M:'Communication',V:'Vitality',S:'Intuition'};
+const SEC={per:'Personality overview',mind:'Mind & intellect',emo:'Emotions & relationships',car:'Career & wealth',vit:'Energy & vitality'};
+const o=(l,t,tr='')=>({l,t,tr});
+const FACE=[
+{id:'shape',label:'Face shape',sec:'per',opts:[o('Round','Warm, sociable and nurturing; values comfort, family and harmony.','E2M1'),o('Oval','Balanced and diplomatic; adapts easily and handles people gracefully.','M2C1'),o('Square','Determined and practical with strong willpower; a natural organiser and leader.','L2P2'),o('Rectangle / long','Methodical and ambitious; plans carefully and works steadily toward big goals.','I2P1'),o('Heart','Creative, intuitive and quick-witted; idealistic with an inspiring presence.','C2S1'),o('Diamond','Detail-focused, persistent and independent; prefers to control their own path.','I1L1'),o('Triangle','Sharp, sensitive mind; creative but can become restless without new challenges.','I1C1')]},
+{id:'forehead',label:'Forehead',sec:'mind',opts:[o('Broad and high','Strong intellect and abstract thinking; good at learning, planning and early achievement.','I2'),o('Narrow','Focused and practical; prefers concrete tasks and clear instructions.','P2'),o('Sloping back','Quick decision-maker; action-oriented and trusts instinct.','L1V1'),o('Rounded','Imaginative thinker; generates original ideas.','C2'),o('Straight / vertical','Logical and methodical; checks facts before acting.','I1P1')]},
+{id:'brows',label:'Eyebrows',sec:'mind',opts:[o('Thick and straight','Direct, logical and determined; says what they mean.','L1P1'),o('Thin and arched','Refined and sensitive with an artistic eye.','C1E1'),o('High arched','Expressive and sociable; enjoys drama and attention.','M1C1'),o('Close-set','Intense focus; may worry or overthink details.','I1'),o('Wide-set','Easygoing and tolerant; gives others space.','E1'),o('Joined in the middle','Strong-willed and protective; can be possessive.','L1')]},
+{id:'eyes',label:'Eyes',sec:'mind',opts:[o('Large','Emotionally open and expressive; connects easily with others.','E2M1'),o('Small','Observant and private; careful before trusting.','I1P1'),o('Deep-set','Serious, reflective and perceptive; sees beneath the surface.','I1S1'),o('Prominent','Talkative and enthusiastic; persuasive speaker.','M2'),o('Almond','Balanced, charming and intuitive.','C1E1'),o('Wide-set','Broad-minded visionary; sees the big picture.','C1S1')]},
+{id:'nose',label:'Nose',sec:'car',opts:[o('Straight','Fair and principled; balanced judgement in money and work.','P1I1'),o('Roman / aquiline','Ambitious and commanding; strong executive and managerial drive.','L2'),o('Upturned','Optimistic and friendly; generous but sometimes impulsive with money.','M1E1'),o('Broad','Hardworking and resourceful; good capacity to earn and hold wealth.','P2'),o('Narrow','Selective and refined; careful spender.','I1'),o('Fleshy tip','Traditionally linked with attracting wealth and enjoying comfort.','P1E1')]},
+{id:'lips',label:'Lips and mouth',sec:'emo',opts:[o('Full lips','Warm, generous and affectionate; expresses love openly.','E2'),o('Thin lips','Self-disciplined and reserved; precise with words and feelings.','P1I1'),o('Upper lip fuller','Expressive and dramatic; enjoys being appreciated.','M1'),o('Lower lip fuller','Fun-loving and pleasure-seeking; enjoys life fully.','E1C1'),o('Wide mouth','Outgoing and sociable; at ease with groups.','M2'),o('Small mouth','Private and careful with words; loyal to a few.','P1')]},
+{id:'chin',label:'Chin and jaw',sec:'per',opts:[o('Strong / prominent','Strong willpower and stamina; finishes what they start.','L2V1'),o('Square jaw','Stubborn and enduring; reliable under pressure.','P1V1'),o('Round','Kind and generous; peacemaker.','E1'),o('Pointed','Quick and creative; dislikes routine.','C1'),o('Receding','Gentle and accommodating; avoids conflict.','E1'),o('Cleft','Charismatic; enjoys recognition.','M1')]},
+{id:'ears',label:'Ears',sec:'vit',opts:[o('Large','Traditionally a sign of wisdom, longevity of energy and good vitality.','V1S1'),o('Small','Cautious and rule-following; prefers security.','P1'),o('Thick lobes','Generous and considered fortunate; calm temperament.','S1E1'),o('High-set','Quick thinker; learns fast.','I1'),o('Low-set','Patient and steady; mature outlook.','P1'),o('Protruding','Independent thinker; questions convention.','I1C1')]},
+{id:'cheek',label:'Cheekbones',sec:'per',opts:[o('High','Authority and drive; comfortable holding power.','L2'),o('Full cheeks','Sociable and supportive; good team player.','M1E1'),o('Flat / low','Soft and cooperative; prefers to support rather than lead.','E1')]}
+];
+const PALM=[
+{id:'hand',label:'Hand shape (element)',sec:'per',opts:[o('Earth – square palm, short fingers','Practical, reliable and grounded; works well with hands and systems.','P2V1'),o('Air – square palm, long fingers','Intellectual and communicative; enjoys ideas, analysis and conversation.','I1M2'),o('Fire – long palm, short fingers','Energetic, enthusiastic and bold; a natural initiator and leader.','L2V1'),o('Water – long palm, long fingers','Sensitive, intuitive and artistic; deeply empathetic.','E1C1S1')]},
+{id:'thumb',label:'Thumb',sec:'per',opts:[o('Long','Strong willpower and leadership; good at directing others.','L2'),o('Short','Decisions led by feelings; spontaneous.','E1'),o('Flexible','Adaptable and generous; open to change.','M1C1'),o('Stiff','Firm and determined; holds principles strongly.','P1L1')]},
+{id:'life',label:'Life line',sec:'vit',opts:[o('Long and deep','Strong vitality and stamina; steady energy throughout life.','V2'),o('Short and deep','Resilient; handles challenges well. Length does not indicate length of life.','V1'),o('Wide curve','Enthusiastic, warm and full of energy.','V1E1'),o('Close to thumb','Cautious use of energy; needs rest and routine.','P1'),o('Chained / broken','Phases of change; benefits from balance and self-care.',''),o('Double (sister line)','Strong support system and backup energy.','V1S1')]},
+{id:'head',label:'Head line',sec:'mind',opts:[o('Long and straight','Logical, analytical and thorough thinker.','I2'),o('Short','Direct and practical; decides quickly.','P1'),o('Curved / sloping','Creative and imaginative mind.','C2'),o('Deep and clear','Excellent concentration and memory.','I1'),o('Separate from life line','Independent and adventurous; confident early in life.','L1'),o('Joined with life line','Careful and family-influenced in early decisions.','P1'),o('Forked end (writer\'s fork)','Versatile; sees both sides; good with words.','C1M1')]},
+{id:'heart',label:'Heart line',sec:'emo',opts:[o('Ends under Jupiter (index)','Idealistic in love; seeks a respected, loyal partner.','E1S1'),o('Ends under Saturn (middle)','Practical in love; reserved with feelings.','P1'),o('Ends between index and middle','Balanced, caring and dependable partner.','E2'),o('Long and curved','Warm and expressive with emotions.','E2'),o('Straight and short','Keeps feelings private; values actions over words.','P1'),o('Chained','Sensitive heart; emotional ups and downs.','E1'),o('Branches rising upward','Optimism and happiness in relationships.','E1')]},
+{id:'fate',label:'Fate line',sec:'car',opts:[o('Deep and clear','Strong career direction and sense of purpose.','L1P1'),o('Starts from life line','Self-made success through own effort.','L1P1'),o('Starts from Moon mount','Career shaped by public, clients or others\' support.','M1'),o('Broken / shifting','Career changes or new directions over time.','C1'),o('Absent','Free, self-directed path; not bound to one career.','C1')]},
+{id:'sun',label:'Sun (Apollo) line',sec:'car',opts:[o('Clear and strong','Recognition, creativity and reputation.','C2'),o('Several short lines','Varied talents and interests.','C1'),o('Absent','Success comes through steady effort rather than fame.','P1')]},
+{id:'rel',label:'Relationship lines',sec:'emo',opts:[o('One clear line','One significant, lasting relationship.','E1'),o('Two or more lines','Several meaningful bonds or attachments.','E1M1'),o('Faint / none','Independent; relationships are less central to identity.','P1')]}
+];
+const MOUNTS=[
+{id:'jup',label:'Jupiter (below index)',sec:'car',tr:'L',d:'Ambition, confidence and leadership.',f:'Prefers supporting roles; confidence can be built.',x:'Strong pride; guard against dominance.'},
+{id:'sat',label:'Saturn (below middle)',sec:'car',tr:'P',d:'Wisdom, responsibility and discipline.',f:'Easygoing; may avoid heavy responsibility.',x:'Serious and solitary; risk of pessimism.'},
+{id:'apo',label:'Apollo (below ring)',sec:'car',tr:'C',d:'Creativity, charm and recognition.',f:'Practical over artistic.',x:'Love of luxury and display.'},
+{id:'mer',label:'Mercury (below little)',sec:'car',tr:'M',d:'Communication, business sense and quick wit.',f:'Prefers listening; reserved in business talk.',x:'Very persuasive; keep dealings transparent.'},
+{id:'ven',label:'Venus (base of thumb)',sec:'emo',tr:'E',d:'Love, warmth, vitality and enjoyment of life.',f:'Reserved affection; conserves energy.',x:'Intense passions; needs moderation.'},
+{id:'moon',label:'Moon (outer palm base)',sec:'mind',tr:'S',d:'Imagination, intuition and love of travel.',f:'Grounded and factual.',x:'Vivid imagination; may daydream.'},
+{id:'mars',label:'Mars (upper and lower)',sec:'vit',tr:'V',d:'Courage, resilience and self-defence.',f:'Avoids conflict; gentle nature.',x:'Quick temper; channel into sport or goals.'}
+];
+const MARKS=[
+['star','Star','A burst of success or sudden recognition in the area of the mount where it appears.'],
+['cross','Mystic cross','Interest in spirituality, occult and higher learning.'],
+['tri','Triangle','Talent and skill; good luck in the area where it appears.'],
+['sq','Square','Protection; difficulties are softened.'],
+['isl','Island','A period of strain or scattered energy along that line.'],
+['grille','Grille','Excess energy in that area; needs focus.'],
+['trident','Trident','Highly auspicious; success and good fortune.'],
+['fish','Fish (Matsya)','In Indian palmistry, a sign of prosperity and spiritual merit.'],
+['simian','Simian line','Head and heart lines merged; intense focus and all-or-nothing approach.']
+];
+const STR={L:'Natural ability to take charge – suits leadership, management and entrepreneurship.',I:'Sharp analytical mind – suits research, finance, law, IT and planning roles.',E:'Deep empathy and warmth – suits counselling, teaching, healthcare and people roles.',C:'Strong creative streak – suits design, media, arts, marketing and innovation.',P:'Grounded and reliable – suits operations, administration, engineering and accounts.',M:'Gifted communicator – suits sales, training, public relations and consulting.',V:'High energy and stamina – suits field work, sport and demanding schedules.',S:'Strong intuition – suits advisory, healing, spiritual and guidance work.'};
+const GROW={L:'Take small leadership roles to build confidence; speak up in decisions.',I:'Read regularly and plan before acting; write down goals.',E:'Share feelings with trusted people; practise patience in relationships.',C:'Make time for a creative hobby; try new approaches at work.',P:'Use a simple daily routine and budget; finish one task before starting another.',M:'Practise clear, calm expression; listen fully before responding.',V:'Prioritise sleep, movement and regular meals; avoid over-commitment.',S:'Keep quiet time for reflection, prayer or meditation.'};
+const LINES=[['Life','#22c55e'],['Head','#3b82f6'],['Heart','#ef4444'],['Fate','#a855f7'],['Sun','#f59e0b'],['Mercury','#06b6d4'],['Marriage','#ec4899'],['Mark','#ffffff']];
+
+/* ================= Lakshan Pro – automatic feature detection engine =================
+   Face: MediaPipe Face Mesh (478 landmarks) -> proportions -> feature classes
+   Palm: MediaPipe Hands (21 landmarks) -> hand shape + crease tracing on the image  */
+const AI=(()=>{
+const MP={face:{pkg:'@mediapipe/face_mesh@0.4.1633559619',dir:'mp/face_mesh/',js:'face_mesh.js',probe:'face_mesh.js'},
+          hands:{pkg:'@mediapipe/hands@0.4.1675469240',dir:'mp/hands/',js:'hands.js',probe:'hands.js'}};
+const bases={};let face=null,hands=null,queue=Promise.resolve();
+/* Model binaries are shipped inside pack.js (base64) and served to the model loaders from memory */
+const VF=window.__VF=window.__VF||{},dec={};
+const vkey=u=>{u=String(u&&u.url||u||'');for(const k in VF)if(u===k||u.endsWith('/'+k))return k;return null};
+const bytes=k=>{if(dec[k])return dec[k];const b=atob(VF[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return dec[k]=a};
+const _f=window.fetch;window.fetch=function(u){const k=vkey(u);if(k)return Promise.resolve(new Response(bytes(k).slice().buffer,{status:200,headers:{'Content-Type':'application/octet-stream'}}));return _f.apply(this,arguments)};
+const _X=window.XMLHttpRequest;window.XMLHttpRequest=function(){const x=new _X();let k=null;const o=x.open,sd=x.send;
+ x.open=function(m,u){k=vkey(u);if(!k)return o.apply(x,arguments)};
+ x.send=function(){if(!k)return sd.apply(x,arguments);const buf=bytes(k).slice().buffer,ev={loaded:buf.byteLength,total:buf.byteLength,lengthComputable:true,target:x};
+  Object.defineProperty(x,'status',{value:200});Object.defineProperty(x,'readyState',{value:4});Object.defineProperty(x,'response',{value:buf});
+  setTimeout(()=>{x.onprogress&&x.onprogress(ev);x.onreadystatechange&&x.onreadystatechange(ev);x.onload&&x.onload(ev)},0)};return x};
+async function base(k){if(bases[k])return bases[k];const m=MP[k];let b='https://cdn.jsdelivr.net/npm/'+m.pkg+'/';
+ try{if(location.protocol!=='file:'){const r=await fetch(m.dir+m.probe,{method:'HEAD',cache:'no-store'});if(r.ok)b=m.dir}}catch(e){}
+ return bases[k]=b}
+const loadJS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the AI model. Check the internet connection.'));document.head.appendChild(s)});
+async function getFace(){if(face)return face;const b=await base('face');if(!window.FaceMesh){if(b===MP.face.dir)await loadJS(b+'pack.js');await loadJS(b+MP.face.js)}
+ const f=new FaceMesh({locateFile:x=>b+x});f.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.4,minTrackingConfidence:.4});await f.initialize();return face=f}
+async function getHands(){if(hands)return hands;const b=await base('hands');if(!window.Hands){if(b===MP.hands.dir)await loadJS(b+'pack.js');await loadJS(b+MP.hands.js)}
+ const h=new Hands({locateFile:x=>b+x});h.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});await h.initialize();return hands=h}
+const run=(inst,img)=>new Promise((res,rej)=>{inst.reset&&inst.reset();inst.onResults(res);inst.send({image:img}).catch(rej)});
+const imgOf=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+const serial=fn=>(queue=queue.then(fn,fn));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const conf=(m)=>Math.round(clamp(55+m*400,50,92)); // margin -> confidence %
+
+/* ---------------- FACE ---------------- */
+function faceFeatures(lm,W,H){
+ const P=i=>[lm[i].x*W,lm[i].y*H],d=(a,b)=>{const p=P(a),q=P(b);return Math.hypot(p[0]-q[0],p[1]-q[1])};
+ const FL=d(10,152),CW=d(234,454),JW=d(172,397),FW=d(54,284),ChW=d(148,377);
+ const eyeW=(d(33,133)+d(263,362))/2,eyeH=(d(159,145)+d(386,374))/2,ICD=d(133,362);
+ const yaw=Math.abs(d(1,234)-d(1,454))/CW;
+ // brows
+ const arch=(up)=>{const a=P(up[0]),b=P(up[up.length-1]);const L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0;up.slice(1,-1).forEach(i=>{const p=P(i);const h=Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;m=Math.max(m,h)});return m/L};
+ const UR=[70,63,105,66,107],LR=[46,53,52,65,55],UL=[300,293,334,296,336],LL=[276,283,282,295,285];
+ const browArch=(arch(UR)+arch(UL))/2;
+ const browThick=(UR.reduce((s,u,i)=>s+d(u,LR[i]),0)+UL.reduce((s,u,i)=>s+d(u,LL[i]),0))/10/eyeW;
+ const browGap=d(107,336)/eyeW, browLift=(d(105,159)+d(334,386))/2/eyeW;
+ const mouthW=d(61,291),upH=d(0,13),loH=d(14,17),noseW=d(64,294);
+ const browMid=[(P(105)[0]+P(334)[0])/2,(P(105)[1]+P(334)[1])/2],top=P(10);
+ const FH=Math.hypot(top[0]-browMid[0],top[1]-browMid[1])/FL, lower=d(2,152)/FL;
+ const m={faceRatio:FL/CW,jawToCheek:JW/CW,foreheadToCheek:FW/CW,chinToJaw:ChW/JW,eyeToFace:eyeW/CW,eyeOpen:eyeH/eyeW,eyeGap:ICD/eyeW,
+  browArch,browThick,browGap,browLift,noseToEyeGap:noseW/ICD,mouthToFace:mouthW/CW,lipFull:(upH+loH)/mouthW,upperLower:upH/Math.max(loH,1),foreheadHeight:FH,lowerFace:lower,yaw};
+ const S={};const set=(k,i,margin)=>S[k]=[i,conf(margin)];
+ // face shape: 0 Round 1 Oval 2 Square 3 Rect 4 Heart 5 Diamond 6 Triangle
+ const r=m.faceRatio,j=m.jawToCheek,f=m.foreheadToCheek;
+ if(j-f>0.06)set('shape',6,j-f-0.06);
+ else if(f-j>0.12&&m.chinToJaw<0.5)set('shape',4,f-j-0.12);
+ else if(f<0.80&&j<0.80)set('shape',5,0.8-Math.max(f,j));
+ else if(r<1.18)set('shape',j>0.86?2:0,Math.abs(j-0.86)+(1.18-r));
+ else if(r>1.36)set('shape',j>0.84?3:1,Math.abs(j-0.84)+(r-1.36));
+ else set('shape',j>0.88?2:1,Math.abs(j-0.88));
+ // forehead: 0 broad&high 1 narrow 2 sloping 3 rounded 4 straight
+ if(f<0.80)set('forehead',1,0.80-f);else if(FH>0.21&&f>0.88)set('forehead',0,Math.min(FH-0.21,f-0.88));else set('forehead',4,0.02);
+ // brows: 0 thick&straight 1 thin&arched 2 high arched 3 close 4 wide
+ if(browLift>0.68&&browArch>0.12)set('brows',2,browLift-0.68);
+ else if(browGap<0.80)set('brows',3,0.80-browGap);
+ else if(browGap>1.25)set('brows',4,browGap-1.25);
+ else if(browThick>0.25||browArch<0.09)set('brows',0,Math.max(browThick-0.25,0.09-browArch));
+ else set('brows',1,Math.abs(browArch-0.09));
+ // eyes: 0 large 1 small 2 deep 3 prominent 4 almond 5 wide-set
+ if(m.eyeGap>1.30)set('eyes',5,m.eyeGap-1.30);
+ else if(m.eyeToFace>0.225)set('eyes',0,m.eyeToFace-0.225);
+ else if(m.eyeToFace<0.18)set('eyes',1,0.18-m.eyeToFace);
+ 
+ else set('eyes',4,Math.abs(0.30-m.eyeOpen));
+ // nose: 0 straight 1 roman 2 upturned 3 broad 4 narrow 5 fleshy
+ if(m.noseToEyeGap>1.30)set('nose',3,m.noseToEyeGap-1.30);else if(m.noseToEyeGap<1.02)set('nose',4,1.02-m.noseToEyeGap);else set('nose',0,0.03);
+ // lips: 0 full 1 thin 2 upper fuller 3 lower fuller 4 wide 5 small
+ if(m.lipFull>0.42)set('lips',0,m.lipFull-0.42);else if(m.lipFull<0.22)set('lips',1,0.22-m.lipFull);
+ else if(m.mouthToFace>0.45)set('lips',4,m.mouthToFace-0.45);else if(m.mouthToFace<0.34)set('lips',5,0.34-m.mouthToFace);
+ else if(m.upperLower>0.95)set('lips',2,m.upperLower-0.95);else set('lips',3,0.95-m.upperLower);
+ // chin: 0 strong 1 square 2 round 3 pointed 4 receding 5 cleft
+ if(j>0.88&&m.chinToJaw>0.28)set('chin',1,j-0.88);else if(m.chinToJaw<0.19)set('chin',3,0.19-m.chinToJaw);
+ else if(lower>0.40)set('chin',0,lower-0.40);else set('chin',2,0.02);
+ // cheekbones: 0 high 1 full 2 flat
+ const cj=1/j;if(cj>1.30&&1/f>1.08)set('cheek',0,cj-1.30);else if(cj<1.12)set('cheek',2,1.10-cj);
+ const warn=[];if(yaw>0.22)warn.push('Face is turned to one side – use a straight front photo for accurate results.');
+ return{sel:S,metrics:m,warn,landmarks:lm.map(p=>[p.x,p.y])}}
+
+async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=await run(f,img);
+ const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
+ return faceFeatures(lm,img.naturalWidth,img.naturalHeight)})}
+
+/* ---------------- PALM ---------------- */
+function boxMean(src,W,H,r){const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=src[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
+ const out=new Float32Array(W*H);for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1);
+ out[y*W+x]=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0))}}return out}
+function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+
+function palmFeatures(lm,img){
+ // work image
+ const k=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight));const W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);
+ const px=cx.getImageData(0,0,W,H).data;const G=new Float32Array(W*H);for(let i=0;i<W*H;i++)G[i]=0.25*px[i*4]+0.6*px[i*4+1]+0.15*px[i*4+2];
+ const L=lm.map(p=>[p.x*W,p.y*H]);const dist=(a,b)=>Math.hypot(L[a][0]-L[b][0],L[a][1]-L[b][1]);
+ // canonical frame: origin wrist(0), U -> middle MCP(9), V across toward thumb/index
+ const U=[L[9][0]-L[0][0],L[9][1]-L[0][1]];let V=[-U[1],U[0]];
+ if((L[5][0]-L[17][0])*V[0]+(L[5][1]-L[17][1])*V[1]<0)V=[-V[0],-V[1]];
+ const toImg=(s,t)=>[L[0][0]+t*U[0]+s*V[0],L[0][1]+t*U[1]+s*V[1]];
+ const PL=Math.hypot(U[0],U[1]);const det=U[0]*V[1]-U[1]*V[0];
+ const toCan=([x,y])=>{const a=x-L[0][0],b=y-L[0][1];return[(U[0]*b-U[1]*a)/det,(a*V[1]-b*V[0])/det]}; // [s,t]
+ const C=L.map(toCan);
+ // geometry metrics
+ const PW=dist(5,17)*1.22,palmRatio=PW/PL,fingerRatio=dist(9,12)/PL,thumbRatio=(dist(2,3)+dist(3,4))/(dist(5,6)+dist(6,7)+dist(7,8));
+ // crease response: local mean (large) - smoothed pixel (small) => dark valleys
+ const r1=Math.max(1,Math.round(PL/160)),r2=Math.max(4,Math.round(PL/22));
+ const sm=boxMean(G,W,H,r1),bg=boxMean(G,W,H,r2);const R=new Float32Array(W*H);
+ // palm polygon (image space)
+ const ul=[C[17][0]-0.14,C[17][1]-0.04],ub=[C[17][0]-0.16,0.22],uw=[C[17][0]*0.55,0.0];
+ const polyC=[C[1],C[2],[C[5][0]+0.03,C[5][1]],C[9],C[13],C[17],ul,ub,uw,[0,-0.02]];const cen=polyC.reduce((a,p)=>[a[0]+p[0]/polyC.length,a[1]+p[1]/polyC.length],[0,0]);const poly=polyC.map(p=>toImg(cen[0]+(p[0]-cen[0])*0.93,cen[1]+(p[1]-cen[1])*0.93));
+ const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);const bx0=Math.max(0,Math.floor(Math.min(...xs))),bx1=Math.min(W-1,Math.ceil(Math.max(...xs))),by0=Math.max(0,Math.floor(Math.min(...ys))),by1=Math.min(H-1,Math.ceil(Math.max(...ys)));
+ const vals=[];for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){if(!inPoly(x,y,poly))continue;const v=Math.max(0,bg[y*W+x]-sm[y*W+x])/(bg[y*W+x]+8);R[y*W+x]=v;vals.push(v)}
+ vals.sort((a,b)=>a-b);const p95=vals[Math.floor(vals.length*.95)]||1,p50=vals[Math.floor(vals.length*.5)]||0;
+ // canonical grid
+ const sMin=-0.75,sMax=0.75,tMin=-0.05,tMax=1.05,NS=180,NT=150;const grid=new Float32Array(NS*NT);
+ const sAt=i=>sMin+(sMax-sMin)*i/(NS-1),tAt=j=>tMin+(tMax-tMin)*j/(NT-1);
+ for(let j=0;j<NT;j++)for(let i=0;i<NS;i++){const [x,y]=toImg(sAt(i),tAt(j));const xi=Math.round(x),yi=Math.round(y);if(xi<0||yi<0||xi>=W||yi>=H)continue;grid[j*NS+i]=Math.min(1.6,R[yi*W+xi]/p95)}
+ const iOf=s=>Math.round((s-sMin)/(sMax-sMin)*(NS-1)),jOf=t=>Math.round((t-tMin)/(tMax-tMin)*(NT-1));
+ const g=(i,j)=>(i<0||j<0||i>=NS||j>=NT)?0:grid[j*NS+i];
+ const TH=Math.max(0.42,(p50/p95)*2.2);
+ // dynamic-programming tracer. horizontal: iterate columns i0->i1, rows within band(s)->[tLo,tHi]
+ function trace(horizontal,a0,a1,band,step=2,lam=0.02){const dir=a1>=a0?1:-1,n=Math.abs(a1-a0)+1;const sc=[],bk=[],rg=[];
+  for(let q=0;q<n;q++){const a=a0+dir*q;const [lo,hi]=band(horizontal?sAt(a):tAt(a)).map(horizontal?jOf:iOf);const lo2=Math.max(0,Math.min(lo,hi)),hi2=Math.min(horizontal?NT-1:NS-1,Math.max(lo,hi));rg.push([lo2,hi2]);
+   const S=new Float32Array(hi2-lo2+1),B=new Int16Array(hi2-lo2+1);
+   for(let b=lo2;b<=hi2;b++){let v=0;for(let w=-1;w<=1;w++)v+=horizontal?g(a,b+w):g(b+w,a);v/=3;let best=-1e9,bi=b;
+    if(q){const [plo,phi]=rg[q-1];for(let c=Math.max(plo,b-step);c<=Math.min(phi,b+step);c++){const val=sc[q-1][c-plo]-lam*(c-b)*(c-b);if(val>best){best=val;bi=c}}if(best===-1e9){best=0;bi=b}}else best=0;
+    S[b-lo2]=best+v;B[b-lo2]=bi}sc.push(S);bk.push(B)}
+  let q=n-1,[lo,hi]=rg[q],b=lo,bv=-1e9;for(let c=lo;c<=hi;c++)if(sc[q][c-lo]>bv){bv=sc[q][c-lo];b=c}
+  const path=[];for(;q>=0;q--){const a=a0+dir*q;const v=horizontal?g(a,b):g(b,a);path.unshift({s:horizontal?sAt(a):sAt(b),t:horizontal?tAt(b):tAt(a),v});const pb=bk[q][b-rg[q][0]];b=pb}
+  // smooth strength
+  return path.map((p,i)=>{let s=0,c=0;for(let w=-3;w<=3;w++){const o=path[i+w];if(o){s+=o.v;c++}}return{...p,v:s/c}})}
+ // contiguous strong run starting near the beginning of the path, allowing small gaps
+ function run_(path,startWin=0.3,gap=0.08){const n=path.length,maxGap=Math.max(2,Math.round(n*gap));let best=null;
+  for(let st=0;st<Math.round(n*startWin);st++){if(path[st].v<=TH||(st>0&&path[st-1].v>TH))continue;let en=st,miss=0;
+   for(let i=st;i<n;i++){if(path[i].v>TH){en=i;miss=0}else if(++miss>maxGap)break}
+   if(!best||en-st>best.en-best.st)best={st,en}}
+  if(!best)return null;const seg=path.slice(best.st,best.en+1);const str=seg.reduce((a,p)=>a+p.v,0)/seg.length;return{seg,st:best.st,en:best.en,frac:(best.en-best.st+1)/n,str}}
+ const cover=path=>path.filter(p=>p.v>TH).length/path.length;
+ const suppress=(seg,rad=0.045)=>{if(!seg)return;const ri=Math.ceil(rad/((sMax-sMin)/NS)),rj=Math.ceil(rad/((tMax-tMin)/NT));seg.forEach(p=>{const ci=iOf(p.s),cj=jOf(p.t);for(let j=cj-rj;j<=cj+rj;j++)for(let i=ci-ri;i<=ci+ri;i++)if(i>=0&&j>=0&&i<NS&&j<NT)grid[j*NS+i]*=0.15})};
+ const mcpT=s=>{const a=C[17],b=C[5];return a[1]+(b[1]-a[1])*clamp((s-a[0])/(b[0]-a[0]),0,1)};
+ const S={},out={},strokes=[];const set=(k,i,c)=>S[k]=[i,Math.round(clamp(c,45,90))];
+ const push=(seg,col)=>{if(seg&&seg.length>2)strokes.push({c:col,auto:1,p:seg.filter((_,i)=>i%2===0).map(p=>{const [x,y]=toImg(p.s,p.t);return[x/W,y/H]})})};
+ // HEART LINE: ulnar edge -> index side, below finger bases
+ const sU=C[17][0]-0.1,sR=C[5][0]+0.04;
+ const heart=trace(true,iOf(sU),iOf(sR),s=>[mcpT(s)-0.32,mcpT(s)-0.05],1,0.04);const hr=run_(heart,0.35,0.1);
+ if(hr){const e=hr.seg[hr.seg.length-1].s,s9=C[9][0],s5=C[5][0];const mid=hr.seg[Math.floor(hr.seg.length/2)].t,rise=hr.seg[hr.seg.length-1].t-mid;
+  let i;if(e<s9-0.06)i=4;else if(e<(s9+s5)/2-0.02)i=1;else if(e<s5-0.03)i=rise>0.07?3:2;else i=0;set('heart',i,50+hr.str*25);push(hr.seg,'#ef4444');suppress(hr.seg);out.heart={end:e,rise}}
+ const heartT=hr?hr.seg.reduce((a,p)=>a+p.t,0)/hr.seg.length:mcpT(0)-0.2;
+ // LIFE LINE: from between thumb & index, arcing down around thumb base
+ const tStart=Math.min(heartT-0.02,(C[2][1]+C[5][1])/2+0.05);const edge=t=>{const a=C[1],b=C[2],c=C[5];if(t>b[1]){const k=(t-b[1])/(c[1]-b[1]||1);return b[0]+(c[0]-b[0])*clamp(k,0,1)}const k=(t-a[1])/(b[1]-a[1]||1);return a[0]+(b[0]-a[0])*clamp(k,0,1)};
+ const capS=t=>Math.min(edge(t)-0.04,C[5][0]+0.06);const life=trace(false,jOf(tStart),jOf(0.02),t=>[-0.02,capS(t)],2,0.03);const lf=run_(life,0.35,0.12);
+ if(lf){const bot=lf.seg[lf.seg.length-1].t;let w=0;lf.seg.forEach(p=>w=Math.max(w,capS(p.t)-p.s));let i;
+  if(bot>0.42)i=1;else if(w>0.36)i=2;else if(w<0.16)i=3;else i=0;set('life',i,50+lf.str*25);push(lf.seg,'#22c55e');suppress(lf.seg,0.06);out.life={bottom:bot,width:w}}
+ // HEAD LINE: radial edge -> ulnar, middle of palm
+ const hs=lf?Math.min(C[5][0]+0.02,lf.seg[0].s+0.03):C[5][0]+0.02;const head=trace(true,iOf(hs),iOf(sU+0.02),s=>[0.18,heartT-0.07],2,0.03);const hd=run_(head,0.45,0.1);
+ if(hd){const a=hd.seg[0],b=hd.seg[hd.seg.length-1];const span=(a.s-b.s)/(hs-sU),slope=a.t-b.t;let i;
+  if(slope>0.15)i=2;else if(span<0.45)i=1;else i=hd.str>0.95?3:0;set('head',i,50+hd.str*25);push(hd.seg,'#3b82f6');suppress(hd.seg);out.head={span,slope}}
+ // FATE LINE: vertical through centre
+ const fate=trace(false,jOf(0.05),jOf(heartT),t=>[-0.16,0.14],1,0.05);const fc=cover(fate);
+ {let i;if(fc>=0.55){const low=fate.slice(0,Math.round(fate.length*.3)).reduce((a,p)=>a+p.s,0)/Math.round(fate.length*.3);i=low>0.09?1:low<-0.09?2:0}else if(fc>=0.25)i=3;else i=4;
+  set('fate',i,50+Math.abs(fc-0.4)*80);if(fc>=0.25)push(fate.filter(p=>p.v>TH*0.9),'#a855f7');out.fate={coverage:fc}}
+ // SUN LINE: under ring finger
+ const s13=C[13][0];const sun=trace(false,jOf(heartT-0.25),jOf(mcpT(s13)-0.04),t=>[s13-0.09,s13+0.09],1,0.05);const sc=cover(sun);
+ set('sun',sc>=0.5?0:sc>=0.25?1:2,50+Math.abs(sc-0.35)*80);if(sc>=0.25)push(sun.filter(p=>p.v>TH*0.9),'#f59e0b');out.sun={coverage:sc}
+ // hand shape: 0 Earth(sq,short) 1 Air(sq,long) 2 Fire(long,short) 3 Water(long,long)
+ const sq=palmRatio>=0.92,lg=fingerRatio>=0.86;set('hand',sq?(lg?1:0):(lg?3:2),55+(Math.abs(palmRatio-0.92)+Math.abs(fingerRatio-0.86))*150);
+ // thumb: 0 long 1 short
+ if(thumbRatio>0.82)set('thumb',0,55+(thumbRatio-0.82)*200);else if(thumbRatio<0.68)set('thumb',1,55+(0.68-thumbRatio)*200);
+ const warn=[];if(vals.length<4000)warn.push('Palm appears small in the photo – move closer for better line detection.');
+ if(p95<0.04)warn.push('Palm lines look faint – use brighter, even light without shadows.');
+ return{sel:S,metrics:{palmRatio,fingerRatio,thumbRatio,heart:out.heart,head:out.head,life:out.life,fateCoverage:fc,sunCoverage:sc,lineThreshold:TH},strokes,warn,landmarks:lm.map(p=>[p.x,p.y])}}
+
+async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=await run(h,img);
+ const lm=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
+ return palmFeatures(lm,img)})}
+return{analyseFace,analysePalm}})();
+
+/* ---------------- Storage ---------------- */
+let S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('lakshanPro',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function load(){try{const d=await idb();const v=await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(v)S=Object.assign(S,v)}catch(e){}}
+async function persist(){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(S,'state');t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){toast('Browser storage unavailable – use Export backup');return false}}
+
+/* ---------------- Helpers ---------------- */
+const $=i=>document.getElementById(i);const M=$('main');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}-${m}-${y}`};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
+function ask(title,body,fn){$('mt').textContent=title;$('mb').textContent=body;$('modal').style.display='grid';$('myes').onclick=()=>{$('modal').style.display='none';fn()};$('mno').onclick=()=>$('modal').style.display='none'}
+const trp=s=>{const r={};(s.match(/[A-Z]\d/g)||[]).forEach(x=>r[x[0]]=(r[x[0]]||0)+ +x[1]);return r};
+function blank(){return{id:'',date:today(),client:{name:'',gender:'',dob:'',phone:'',email:'',city:'',hand:'Right',purpose:'General guidance',fee:''},face:{},palm:{},mounts:{},marks:[],faceImg:null,palmL:{img:null,strokes:[]},palmR:{img:null,strokes:[]},notes:'',advice:'',ai:{face:{},palm:{}},faceAI:null,palmAI:{}}}
+let cur=blank(),step=0;
+function readImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=fr.result};fr.readAsDataURL(file)})}
+function age(dob){if(!dob)return '';const b=new Date(dob+'T00:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0?a:''}
+
+/* ---------------- Navigation ---------------- */
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)};
+function go(v,keep){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='new'&&!keep){cur=blank();step=0}
+ ({dash,new:wizard,hist,kb,set:settings})[v]();scrollTo(0,0)}
+
+/* ---------------- Dashboard ---------------- */
+function dash(){const R=S.readings,mo=today().slice(0,7);
+ const clients=new Set(R.map(r=>(r.client.name+'|'+r.client.phone).toLowerCase())).size;
+ const pur={};R.forEach(r=>pur[r.client.purpose]=(pur[r.client.purpose]||0)+1);const pmax=Math.max(1,...Object.values(pur));
+ M.innerHTML=`<section class="hero"><div><h1 style="font-size:clamp(32px,4.5vw,52px)">Read the face. Read the palm. Deliver a clear report.</h1>
+ <p style="color:var(--mut);max-width:56ch">Upload a face photo and palm photos — the built-in AI measures facial proportions, reads hand shape and traces the major palm lines automatically, then writes a structured, printable consultation report.</p>
+ <div class="acts"><button class="btn p" id="qn">Start new reading</button><button class="btn" id="qh">Open client history</button></div></div>
+ <svg viewBox="0 0 320 260" aria-label="Face and palm outline illustration"><g fill="none" stroke-linecap="round">
+ <ellipse cx="95" cy="125" rx="62" ry="82" stroke="#5fb8a3" stroke-width="2"/><path d="M33 98h124M33 152h124" stroke="#24403b" stroke-dasharray="4 5"/>
+ <path d="M68 92q12-8 22 0M100 92q12-8 22 0" stroke="#eef2ec" stroke-width="2"/><circle cx="79" cy="108" r="5" fill="#eef2ec"/><circle cx="111" cy="108" r="5" fill="#eef2ec"/><path d="M95 112v26q-8 4 0 6" stroke="#eef2ec" stroke-width="2"/><path d="M80 168q15 10 30 0" stroke="#d9925f" stroke-width="2.4"/>
+ <text x="160" y="80" fill="#9fb3ad" font-size="11" font-family="Inter">Intellect zone</text><text x="160" y="128" fill="#9fb3ad" font-size="11" font-family="Inter">Will zone</text><text x="160" y="182" fill="#9fb3ad" font-size="11" font-family="Inter">Practical zone</text>
+ <path d="M215 250c-14-30-16-60-14-92l2-60c1-10 13-10 14 0l2 52 4-72c1-11 14-11 15 0l1 70 6-64c1-11 14-10 14 1l-2 68 8-44c2-10 14-8 13 2l-6 66c-2 30-10 56-20 73z" stroke="#5fb8a3" stroke-width="2" transform="translate(-20 -6)"/>
+ <path d="M206 160q10 30 4 70" stroke="#22c55e" stroke-width="2.4"/><path d="M204 170q30 4 54 24" stroke="#3b82f6" stroke-width="2.4"/><path d="M262 150q-26-6-52 0" stroke="#ef4444" stroke-width="2.4"/><path d="M236 236q-2-40 0-84" stroke="#a855f7" stroke-width="2"/></g></svg></section>
+ <div class="grid" style="margin-bottom:22px">
+ <div class="stat"><b>${R.length}</b><span>Total readings</span></div><div class="stat"><b>${clients}</b><span>Unique clients</span></div>
+ <div class="stat"><b>${R.filter(r=>r.date.startsWith(mo)).length}</b><span>Readings this month</span></div>
+ <div class="stat"><b>${R.reduce((a,r)=>a+(+r.client.fee||0),0).toLocaleString('en-IN')}</b><span>Fees recorded (₹)</span></div></div>
+ <div class="two"><div class="box"><h2>Recent readings</h2>${R.length?`<table class="stack"><thead><tr><th>ID</th><th>Date</th><th>Client</th><th></th></tr></thead><tbody>${R.slice(-6).reverse().map(r=>`<tr><td>${esc(r.id)}</td><td>${fmtD(r.date)}</td><td>${esc(r.client.name)}</td><td><button class="btn" data-open="${esc(r.id)}">Open</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No readings yet. Start your first consultation.</p>'}</div>
+ <div class="box"><h2>Consultations by purpose</h2>${Object.keys(pur).length?`<div class="bars">${Object.entries(pur).map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="t" style="background:#24403b"><i style="width:${v/pmax*100}%"></i></div><b>${v}</b></div>`).join('')}</div>`:'<p class="note">Appears after readings are saved.</p>'}</div></div>`;
+ $('qn').onclick=()=>go('new');$('qh').onclick=()=>go('hist');
+ M.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openR(b.dataset.open))}
+
+/* ---------------- Wizard ---------------- */
+const STEPS=['Client details','Face reading','Palm reading','Report'];
+function wizard(){
+ M.innerHTML=`<div class="head"><div><h1>${cur.id?'Edit reading '+esc(cur.id):'New reading'}</h1><p>Complete each step; the report builds itself from your selections.</p></div>
+ <div class="acts noprint" style="margin:0"><button class="btn p" id="save">Save reading</button></div></div>
+ <div class="steps">${STEPS.map((s,i)=>`<button data-s="${i}"><small>Step ${i+1}</small><b>${s}</b></button>`).join('')}</div>
+ <div id="p0" class="box"></div><div id="p1" class="box"></div><div id="p2" class="box"></div><div id="p3"></div>
+ <div class="acts noprint"><button class="btn" id="prev">Back</button><button class="btn p" id="next">Next</button></div>`;
+ paneClient();paneFeat('p1',FACE,'face');paneFeat('p2',PALM,'palm');
+ M.querySelector('.steps').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.s)};
+ $('prev').onclick=()=>show(Math.max(0,step-1));$('next').onclick=()=>show(Math.min(3,step+1));
+ $('save').onclick=save;show(step)}
+function show(i){step=i;if(i===2&&Object.keys(cur.palmAI||{}).length)pickPalm();for(let k=0;k<4;k++)$('p'+k).style.display=k===i?'':'none';
+ M.querySelectorAll('.steps button').forEach((b,k)=>b.classList.toggle('on',k===i));
+ $('prev').style.visibility=i?'visible':'hidden';$('next').style.display=i<3?'':'none';
+ if(i===3)paneReport();snap()}
+
+function paneClient(){const c=cur.client;const P=$('p0');
+ const F=[['name','Client name *','text'],['gender','Gender','sel:|Male|Female|Other'],['dob','Date of birth','date'],['phone','Phone','tel'],['email','Email','email'],['city','City','text'],['hand','Dominant hand','sel:Right|Left'],['purpose','Purpose of consultation','sel:General guidance|Career|Business|Relationship / marriage|Education|Health & lifestyle|Other'],['fee','Fee (₹)','number']];
+ P.innerHTML=`<h2>Client details</h2><div class="grid">${F.map(([k,l,t])=>`<div><label for="c_${k}">${l}</label>${t.startsWith('sel:')?`<select id="c_${k}">${t.slice(4).split('|').map(x=>`<option ${c[k]===x?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="c_${k}" type="${t}" value="${esc(c[k])}">`}</div>`).join('')}
+ <div><label for="c_date">Consultation date</label><input id="c_date" type="date" value="${esc(cur.date)}"></div></div>
+ <p class="note" id="ageNote"></p>`;
+ const upd=()=>{F.forEach(([k])=>c[k]=$('c_'+k).value);cur.date=$('c_date').value||today();$('ageNote').textContent=c.dob?'Age: '+age(c.dob)+' years':'';snap()};
+ P.oninput=upd;P.onchange=upd;upd()}
+
+function optSel(id,f,val){return `<select id="${id}"><option value="">— Not observed —</option>${f.opts.map((x,i)=>`<option value="${i}" ${val===i?'selected':''}>${esc(x.l)}</option>`).join('')}</select>`}
+const MX={face:[['faceRatio','Face length ÷ width'],['jawToCheek','Jaw ÷ cheekbone width'],['foreheadToCheek','Forehead ÷ cheekbone width'],['eyeToFace','Eye width ÷ face width'],['eyeGap','Eye spacing ÷ eye width'],['noseToEyeGap','Nose width ÷ eye spacing'],['mouthToFace','Mouth width ÷ face width'],['lipFull','Lip height ÷ mouth width'],['browArch','Eyebrow arch']],
+ palm:[['palmRatio','Palm width ÷ length'],['fingerRatio','Middle finger ÷ palm length'],['thumbRatio','Thumb ÷ index finger']]};
+function mxTable(key,m){if(!m)return '';return `<table><tbody>${MX[key].filter(([k])=>m[k]!=null).map(([k,l])=>`<tr><td>${l}</td><td style="text-align:right">${(+m[k]).toFixed(2)}</td></tr>`).join('')}</tbody></table>`}
+function badge(key,id){const a=cur.ai[key]&&cur.ai[key][id];return a==null?'':a==='edit'?'<em class="b e">Edited</em>':`<em class="b">AI ${a}%</em>`}
+function syncFeat(key){(key==='face'?FACE:PALM).forEach(f=>{const s=$(key+'_'+f.id);if(!s)return;const v=cur[key][f.id];s.value=v==null?'':String(v);$(key+'_'+f.id+'_t').textContent=v==null?'':f.opts[v].t;$(key+'_'+f.id+'_b').innerHTML=badge(key,f.id)})}
+function clearAI(key){Object.entries(cur.ai[key]).forEach(([k,v])=>{if(v!=='edit'){delete cur[key][k];delete cur.ai[key][k]}})}
+function applyAI(key,sel){clearAI(key);Object.entries(sel||{}).forEach(([k,[i,c]])=>{if(cur.ai[key][k]==='edit')return;cur[key][k]=i;cur.ai[key][k]=c});syncFeat(key);snap()}
+function paneFeat(pid,LIST,key){const P=$(pid),isPalm=key==='palm';
+ P.innerHTML=`<h2>${isPalm?'Palm reading':'Face reading'}</h2>
+ <p class="note">${isPalm?`Upload a close-up of each open palm (fingers spread, even light, palm filling the frame). The AI finds the hand, measures its shape and traces the heart, head, life, fate and sun lines on the photo. The dominant hand (${esc(cur.client.hand)}) drives the reading. Add or correct marks with the colour pens.`:`Upload a straight, front-facing photo. The AI maps 478 facial points, measures the proportions and selects the features below.`} Review each <b>AI</b> result and change it if needed.</p>
+ <div class="two" style="margin-bottom:18px">${isPalm?['L','R'].map(s=>padHTML('palm'+s,(s==='L'?'Left':'Right')+' palm')).join(''):padHTML('face','Face photo')+`<div><h3>Photo tips</h3><ul class="note" style="font-size:14px"><li>Face the camera straight; neutral expression, mouth closed.</li><li>Even front light; hair away from forehead; remove glasses if possible.</li><li>Ears cannot be judged reliably from a front photo – set them manually.</li><li>Turn on AI points to see what was measured.</li></ul><h3>Measurements</h3><div id="faceMx" class="note">Appear after a photo is analysed.</div></div>`}</div>
+ <div class="feat">${LIST.map(f=>`<div class="f"><label for="${key}_${f.id}">${f.label} <span id="${key}_${f.id}_b">${badge(key,f.id)}</span></label>${optSel(key+'_'+f.id,f,cur[key][f.id])}<p id="${key}_${f.id}_t"></p></div>`).join('')}</div>
+ ${isPalm?`<p class="note" style="margin-top:14px">Not readable from a photo: mounts (fleshiness), thumb flexibility, relationship lines and small marks. Set these by touch and close inspection.</p><div id="palmMx" class="note"></div>
+ <h3 style="margin-top:22px">Mounts</h3><div class="feat">${MOUNTS.map(m=>`<div class="f"><label for="m_${m.id}">${m.label}</label><select id="m_${m.id}">${[['','— Not observed —'],['dev','Well developed'],['flat','Flat'],['over','Over-developed']].map(([v,l])=>`<option value="${v}" ${(cur.mounts[m.id]||'')===v?'selected':''}>${l}</option>`).join('')}</select><p id="m_${m.id}_t"></p></div>`).join('')}</div>
+ <h3 style="margin-top:22px">Special marks</h3><div class="marks">${MARKS.map(([id,l])=>`<label><input type="checkbox" id="k_${id}" ${cur.marks.includes(id)?'checked':''}>${l}</label>`).join('')}</div>`:''}`;
+ const upd=()=>{LIST.forEach(f=>{const v=$(key+'_'+f.id).value;if(v==='')delete cur[key][f.id];else cur[key][f.id]=+v;$(key+'_'+f.id+'_t').textContent=v===''?'':f.opts[+v].t});
+  if(isPalm){MOUNTS.forEach(m=>{const v=$('m_'+m.id).value;if(v)cur.mounts[m.id]=v;else delete cur.mounts[m.id];$('m_'+m.id+'_t').textContent=v?m[{dev:'d',flat:'f',over:'x'}[v]]:''});cur.marks=MARKS.filter(([id])=>$('k_'+id).checked).map(([id])=>id)}snap()};
+ P.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT'&&t.type!=='checkbox')return;
+  const fid=t.id.startsWith(key+'_')?t.id.slice(key.length+1):null;if(fid&&cur.ai[key][fid]!=null){cur.ai[key][fid]='edit';$(t.id+'_b').innerHTML=badge(key,fid)}upd()});upd();
+ if(isPalm){setupPad('palmL',cur.palmL,'L');setupPad('palmR',cur.palmR,'R');showPalmMx()}else{setupPad('face',null);showFaceMx()}}
+function showFaceMx(){const el=$('faceMx');if(el&&cur.faceAI)el.innerHTML=mxTable('face',cur.faceAI.m)}
+function showPalmMx(){const el=$('palmMx');if(!el)return;const d=cur.client.hand==='Left'?'L':'R';const p=cur.palmAI[d]||cur.palmAI[d==='L'?'R':'L'];el.innerHTML=p?`<h3 style="margin-top:10px">Hand measurements (${cur.palmAI[d]?'dominant':'other'} hand)</h3>`+mxTable('palm',p.m):''}
+
+function padHTML(id,title){return `<div><h3>${title}</h3><div class="pad" id="${id}_box"><div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div></div>
+ <p class="st" id="${id}_st" role="status"></p>
+ <div class="tools"><label class="btn p" style="display:inline-flex;align-items:center;margin:0">Upload photo<input type="file" accept="image/*" id="${id}_file" hidden></label>
+ <button class="chip" id="${id}_ai">Re-run AI</button>
+ ${id==='face'?`<button class="chip" id="face_pts">AI points</button><button class="chip" id="face_guide">Zone guide</button>`:`<button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
+ ${id==='face'?'':`<div class="tools" id="${id}_cols">${LINES.map(([n,c],i)=>`<button class="chip ${i?'':'on'}" data-c="${c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`}</div>`}
+
+let guide=false,showPts=false;
+function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
+const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
+async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
+ try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn};applyAI('face',r.sel);showFaceMx();
+  st('face',`${Object.keys(r.sel).length} features detected automatically. ${r.warn.join(' ')}`,r.warn.length?'warn':'ok');draw&&draw()}
+ catch(e){st('face',e.message||'Analysis failed','err')}}
+async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
+ try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};draw&&draw();pickPalm();
+  const found=Object.keys(LN).filter(k=>r.sel[k]&&!(k==='fate'&&r.sel[k][0]===4)&&!(k==='sun'&&r.sel[k][0]===2));
+  const dom=cur.client.hand==='Left'?'L':'R';
+  st(id,`Hand shape measured; lines traced: ${found.join(', ')||'none clear'}.${side!==dom&&cur.palmAI[dom]?' The reading uses the dominant hand.':''} ${r.warn.join(' ')}`,r.warn.length?'warn':'ok')}
+ catch(e){st(id,e.message||'Analysis failed','err')}}
+function pickPalm(){const d=cur.client.hand==='Left'?'L':'R';const p=cur.palmAI[d]||cur.palmAI[d==='L'?'R':'L'];if(p)applyAI('palm',p.sel);else{clearAI('palm');syncFeat('palm')}showPalmMx()}
+
+function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1],drawing=null;
+ const get=()=>id==='face'?cur.faceImg:pd.img;
+ const draw=()=>{const src=get();if(!src){box.innerHTML='<div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div>';return}
+  let cv=box.querySelector('canvas');if(!cv){box.innerHTML='';cv=document.createElement('canvas');box.appendChild(cv);bind(cv)}
+  const render=()=>{cv.width=img.width;cv.height=img.height;const x=cv.getContext('2d');x.drawImage(img,0,0);const W=img.width,H=img.height;
+   if(id==='face'){if(guide){x.strokeStyle='#d9925f';x.lineWidth=Math.max(2,W/300);x.setLineDash([12,10]);x.font=`${Math.round(W/28)}px Inter`;x.fillStyle='#d9925f';
+    [[.36,'Upper: intellect'],[.62,'Middle: will & ambition']].forEach(([f,t])=>{x.beginPath();x.moveTo(0,H*f);x.lineTo(W,H*f);x.stroke();x.fillText(t,10,H*f-8)});x.fillText('Lower: practical life',10,H-14)}
+    if(showPts&&cur.faceAI){const L=cur.faceAI.lm;x.setLineDash([]);x.fillStyle='#5fb8a3';const r=Math.max(1,W/400);L.forEach(([a,b])=>{x.fillRect(a*W-r/2,b*H-r/2,r,r)});
+     x.lineWidth=Math.max(2,W/320);[[10,152,'#d9925f'],[234,454,'#d9925f'],[172,397,'#ef4444'],[54,284,'#3b82f6'],[61,291,'#ec4899']].forEach(([p,q,c])=>{if(!L[p]||!L[q])return;x.strokeStyle=c;x.beginPath();x.moveTo(L[p][0]*W,L[p][1]*H);x.lineTo(L[q][0]*W,L[q][1]*H);x.stroke()})}}
+   else strokes(x,pd.strokes,W,H)};
+  if(!img||img.src!==src){img=new Image();img.onload=render;img.src=src}else render()};
+ const bind=cv=>{if(id==='face')return;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drawing={c:col,p:[pt(e)]};pd.strokes.push(drawing)};
+  cv.onpointermove=e=>{if(!drawing)return;drawing.p.push(pt(e));draw()};
+  cv.onpointerup=cv.onpointercancel=()=>{drawing=null;snap()}};
+ const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
+ $(id+'_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();e.target.value='';analyse_()};
+ $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
+ $(id+'_del').onclick=()=>{if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent=''}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
+ if(id==='face'){$('face_guide').onclick=e=>{guide=!guide;e.target.classList.toggle('on',guide);draw()};$('face_pts').onclick=e=>{showPts=!showPts;e.target.classList.toggle('on',showPts);draw()}}
+ else{$(id+'_undo').onclick=()=>{pd.strokes.pop();draw()};$(id+'_clr').onclick=()=>{pd.strokes=[];draw()};
+  $(id+'_cols').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$(id+'_cols').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
+ if(id==='face'&&cur.faceAI)st(id,'Analysed – review the AI selections below.','ok');if(id!=='face'&&cur.palmAI[side])st(id,'Analysed – AI lines shown on the photo.','ok');
+ draw()}
+function strokes(x,list,W,H){x.setLineDash([]);x.lineCap=x.lineJoin='round';x.lineWidth=Math.max(3,W/180);
+ list.forEach(s=>{x.strokeStyle=s.c;x.beginPath();s.p.forEach(([a,b],i)=>i?x.lineTo(a*W,b*H):x.moveTo(a*W,b*H));if(s.p.length===1)x.lineTo(s.p[0][0]*W+1,s.p[0][1]*H);x.stroke()})}
+function composite(pd){return new Promise(res=>{if(!pd||!pd.img)return res(null);if(!pd.strokes.length)return res(pd.img);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);strokes(x,pd.strokes,im.width,im.height);res(c.toDataURL('image/jpeg',.85))};im.src=pd.img})}
+
+/* ---------------- Analysis & report ---------------- */
+function analyse(r){const sec={per:[],mind:[],emo:[],car:[],vit:[]},tr={L:0,I:0,E:0,C:0,P:0,M:0,V:0,S:0};
+ const add=(s,lab,val,t,trs)=>{sec[s].push([lab,val,t]);Object.entries(trp(trs)).forEach(([k,v])=>tr[k]+=v)};
+ const tag=(k,id)=>{const a=r.ai&&r.ai[k]&&r.ai[k][id];return a==null?'':a==='edit'?' · verified':' · AI '+a+'%'};
+ FACE.forEach(f=>{const i=r.face[f.id];if(i!=null)add(f.sec,'Face – '+f.label,f.opts[i].l+tag('face',f.id),f.opts[i].t,f.opts[i].tr)});
+ PALM.forEach(f=>{const i=r.palm[f.id];if(i!=null)add(f.sec,'Palm – '+f.label,f.opts[i].l+tag('palm',f.id),f.opts[i].t,f.opts[i].tr)});
+ MOUNTS.forEach(m=>{const v=r.mounts[m.id];if(!v)return;const lab={dev:'Well developed',flat:'Flat',over:'Over-developed'}[v];add(m.sec,'Mount of '+m.label.split(' (')[0],lab,m[{dev:'d',flat:'f',over:'x'}[v]],v==='dev'?m.tr+'2':v==='over'?m.tr+'1':'')});
+ const marks=MARKS.filter(([id])=>r.marks.includes(id));
+ const rank=Object.entries(tr).sort((a,b)=>b[1]-a[1]);const top=rank.filter(x=>x[1]>0).slice(0,3),low=rank.slice(-2).reverse();
+ const max=Math.max(4,...Object.values(tr));return{sec,tr,marks,top,low,max}}
+
+function aiSec(r){const d=r.client.hand==='Left'?'L':'R';const p=r.palmAI&&(r.palmAI[d]||r.palmAI[d==='L'?'R':'L']);if(!r.faceAI&&!p)return '';
+ return `<h3>Photo analysis</h3><p style="font-size:13px;color:#7a6e62">Facial landmarks (478 points) and hand landmarks (21 points) were detected automatically from the photographs; palm lines were traced from the image. Items marked AI were selected by the software; items marked verified were confirmed or changed by the practitioner.</p><div class="imgs">${r.faceAI?`<div><b>Face proportions</b>${mxTable('face',r.faceAI.m)}</div>`:''}${p?`<div><b>Hand proportions</b>${mxTable('palm',p.m)}</div>`:''}</div>`}
+async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.settings,c=r.client;
+ const [pl,pr]=await Promise.all([composite(r.palmL),composite(r.palmR)]);
+ const imgs=[[r.faceImg,'Face'],[pl,'Left palm'],[pr,'Right palm']].filter(x=>x[0]);
+ const n=Object.values(A.sec).reduce((a,x)=>a+x.length,0);
+ P.innerHTML=`<div class="box noprint"><h2>Practitioner notes</h2><div class="two"><div><label for="r_notes">Observations (appear in report)</label><textarea id="r_notes" rows="4">${esc(r.notes)}</textarea></div>
+ <div><label for="r_adv">Guidance and remedies</label><textarea id="r_adv" rows="4">${esc(r.advice)}</textarea></div></div>
+ <div class="acts"><button class="btn p" id="r_print">Print / save as PDF</button><button class="btn" id="r_copy">Copy report text</button><button class="btn" id="r_save">Save reading</button></div>
+ <p class="note">If printing is blocked in this viewer, open the downloaded HTML file in Chrome or Edge and print from there.</p></div>
+ <div class="rep" id="report">
+ <div class="rh"><div><h2>Face &amp; Palm Reading Report</h2><div style="color:#7a6e62">Report ID ${esc(r.id||'(unsaved)')} · ${fmtD(r.date)}</div></div>
+ <div style="text-align:right;font-size:14px"><b>${esc(s.name||'Practitioner name')}</b><br>${esc(s.title)}${s.phone?'<br>'+esc(s.phone):''}${s.email?'<br>'+esc(s.email):''}${s.addr?'<br>'+esc(s.addr):''}</div></div>
+ <div class="meta">${[['Client',c.name],['Gender',c.gender],['Date of birth',c.dob?fmtD(c.dob)+' ('+age(c.dob)+' yrs)':''],['Phone',c.phone],['City',c.city],['Dominant hand',c.hand],['Purpose',c.purpose]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}:</span> ${esc(v)}</div>`).join('')}</div>
+ ${imgs.length?`<div class="imgs">${imgs.map(([src,t])=>`<figure><img src="${src}" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div>`:''}
+ ${n?`<h3>Summary</h3><p>${esc(c.name||'The client')} shows the strongest indications of <b>${A.top.map(x=>TN[x[0]].toLowerCase()).join(', ')||'balanced qualities'}</b>. ${A.top[0]?STR[A.top[0][0]]:''}</p>
+ <h3>Trait profile</h3><div class="bars">${Object.entries(A.tr).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v/A.max*100)}%"></i></div><b>${Math.round(v/A.max*10)}/10</b></div>`).join('')}</div>
+ ${Object.entries(A.sec).filter(x=>x[1].length).map(([k,L])=>`<h3>${SEC[k]}</h3><ul>${L.map(([a,b,t])=>`<li><b>${esc(a)} (${esc(b)}):</b> ${esc(t)}</li>`).join('')}</ul>`).join('')}
+ ${A.marks.length?`<h3>Special marks</h3><ul>${A.marks.map(([,l,t])=>`<li><b>${l}:</b> ${t}</li>`).join('')}</ul>`:''}
+ ${aiSec(r)}
+ <h3>Key strengths</h3><ul>${A.top.map(([k])=>`<li><b>${TN[k]}:</b> ${STR[k]}</li>`).join('')}</ul>
+ <h3>Areas to develop</h3><ul>${A.low.map(([k])=>`<li><b>${TN[k]}:</b> ${GROW[k]}</li>`).join('')}</ul>`
+ :'<p style="margin-top:20px"><i>Select face and palm features in steps 2 and 3 to build the report.</i></p>'}
+ <div id="rn"></div>
+ <div class="sig"><div>Practitioner signature</div><div>Client signature</div></div>
+ <div class="disc">This report is based on traditional face reading (Samudrika Shastra / physiognomy) and palmistry. It is offered for self-reflection and guidance only and is not medical, psychological, legal or financial advice.</div></div>`;
+ const rn=()=>{r.notes=$('r_notes').value;r.advice=$('r_adv').value;$('rn').innerHTML=(r.notes?`<h3>Practitioner observations</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:'')+(r.advice?`<h3>Guidance &amp; remedies</h3><p style="white-space:pre-wrap">${esc(r.advice)}</p>`:'');snap()};
+ $('r_notes').oninput=rn;$('r_adv').oninput=rn;rn();
+ $('r_print').onclick=()=>{try{window.print()}catch(e){toast('Printing is blocked here – open the HTML file in your browser')}};
+ $('r_copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').innerText);toast('Report text copied')}catch(e){toast('Copy blocked – select the report and copy manually')}};
+ $('r_save').onclick=save}
+
+async function save(){const c=cur.client;if(!c.name.trim()){show(0);toast('Enter the client name first');$('c_name').focus();return}
+ if(!cur.id){S.seq=(S.seq||0)+1;cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0')}
+ const i=S.readings.findIndex(r=>r.id===cur.id);const copy=JSON.parse(JSON.stringify(cur));if(i>=0)S.readings[i]=copy;else S.readings.push(copy);
+ if(await persist())toast('Saved '+cur.id);const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
+function openR(id,toReport){const r=S.readings.find(x=>x.id===id);if(!r)return;cur=Object.assign(blank(),JSON.parse(JSON.stringify(r)));step=toReport?3:0;go('new',true)}
+
+/* ---------------- History ---------------- */
+function hist(){M.innerHTML=`<div class="head"><div><h1>Clients &amp; history</h1><p>${S.readings.length} saved readings</p></div><div style="flex:1 1 260px;max-width:380px"><label for="q">Search name, phone, city or ID</label><input id="q" type="search"></div></div><div class="box scroll" id="ht"></div>`;
+ const draw=()=>{const q=$('q').value.toLowerCase();const L=S.readings.filter(r=>[r.id,r.client.name,r.client.phone,r.client.city,r.client.purpose].join(' ').toLowerCase().includes(q)).reverse();
+  $('ht').innerHTML=L.length?`<table class="stack"><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Phone</th><th>Purpose</th><th>Actions</th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.id)}</td><td>${fmtD(r.date)}</td><td>${esc(r.client.name)}</td><td>${esc(r.client.phone)}</td><td>${esc(r.client.purpose)}</td><td><div class="acts" style="margin:0"><button class="btn" data-o="${esc(r.id)}">Edit</button><button class="btn" data-r="${esc(r.id)}">Report</button><button class="btn" data-n="${esc(r.id)}">Follow-up</button><button class="btn d" data-d="${esc(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="note">No matching readings.</p>'};
+ $('q').oninput=draw;draw();
+ $('ht').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.o)openR(d.o);if(d.r)openR(d.r,1);
+  if(d.n){const r=S.readings.find(x=>x.id===d.n);cur=blank();cur.client=Object.assign({},r.client);cur.notes='Follow-up to '+r.id;step=1;go('new',true)}
+  if(d.d)ask('Delete reading?','Reading '+d.d+' will be removed permanently from this browser.',async()=>{S.readings=S.readings.filter(x=>x.id!==d.d);await persist();draw();toast('Deleted')})}}
+
+/* ---------------- Knowledge base ---------------- */
+function kb(){M.innerHTML=`<div class="head"><div><h1>Knowledge base</h1><p>Every feature and meaning used by the report engine.</p></div><div style="flex:1 1 260px;max-width:380px"><label for="kq">Search meanings</label><input id="kq" type="search"></div></div><div class="box kb" id="kbb"></div>`;
+ const draw=()=>{const q=$('kq').value.toLowerCase(),m=s=>s.toLowerCase().includes(q);let h='';
+  const grp=(t,L)=>{L.forEach(f=>{const os=f.opts.filter(x=>m(f.label+x.l+x.t));if(os.length)h+=`<h3>${t} – ${f.label}</h3><dl>${os.map(x=>`<dt>${esc(x.l)}</dt><dd>${esc(x.t)}${x.tr?' · <i>'+Object.keys(trp(x.tr)).map(k=>TN[k]).join(', ')+'</i>':''}</dd>`).join('')}</dl>`})};
+  grp('Face',FACE);grp('Palm',PALM);
+  const ms=MOUNTS.filter(x=>m(x.label+x.d+x.f+x.x));if(ms.length)h+=`<h3>Palm – Mounts</h3><dl>${ms.map(x=>`<dt>${x.label}</dt><dd>Developed: ${x.d} Flat: ${x.f} Over-developed: ${x.x}</dd>`).join('')}</dl>`;
+  const mk=MARKS.filter(x=>m(x[1]+x[2]));if(mk.length)h+=`<h3>Palm – Special marks</h3><dl>${mk.map(x=>`<dt>${x[1]}</dt><dd>${x[2]}</dd>`).join('')}</dl>`;
+  h+=`<h3>Palm line colour code</h3><div class="tools">${LINES.map(([n,c])=>`<span class="chip"><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
+  $('kbb').innerHTML=h||'<p class="note">Nothing matches.</p>'};$('kq').oninput=draw;draw()}
+
+/* ---------------- Settings ---------------- */
+function settings(){const s=S.settings;const F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
+ M.innerHTML=`<div class="head"><div><h1>Settings &amp; backup</h1><p>These details print on every report header.</p></div></div>
+ <div class="box"><h2>Practitioner profile</h2><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
+ <div class="box"><h2>Backup and restore</h2><p class="note">Readings, photos and marks are stored only in this browser. Export a backup file regularly and keep it safe.</p>
+ <div class="acts"><button class="btn p" id="exp">Export backup (.json)</button><button class="btn" id="imp">Import backup</button><button class="btn d" id="wipe">Erase all data</button></div><p class="note" id="bk"></p></div>`;
+ $('ssave').onclick=async()=>{F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist())toast('Profile saved')};
+ $('exp').onclick=()=>{try{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lakshan-pro-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('bk').textContent='Backup downloaded. If nothing downloaded, this viewer blocks downloads – use the HTML file in your browser.'}catch(e){toast('Download blocked in this viewer')}};
+ $('imp').onclick=()=>$('importFile').click();
+ $('wipe').onclick=()=>ask('Erase all data?','All readings and settings in this browser will be deleted. Export a backup first.',async()=>{S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};await persist();settings();toast('All data erased')})}
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.readings))throw 0;
+ ask('Import backup?',`Merge ${d.readings.length} readings into the current data? Readings with the same ID are replaced.`,async()=>{d.readings.forEach(r=>{const i=S.readings.findIndex(x=>x.id===r.id);if(i>=0)S.readings[i]=r;else S.readings.push(r)});S.seq=Math.max(S.seq||0,d.seq||0);if(d.settings&&!S.settings.name)S.settings=d.settings;await persist();toast('Backup imported');settings()})}catch(x){toast('Not a valid Lakshan Pro backup')}};fr.readAsText(f);e.target.value=''};
+
+/* ---------------- Hot reload state (text only) ---------------- */
+function snap(){try{window.claude?.hot?.snapshot(()=>({step,cur:{...cur,faceAI:null,palmAI:{},faceImg:null,palmL:{img:null,strokes:[]},palmR:{img:null,strokes:[]}}}))}catch(e){}}
+
+/* ---------------- Boot ---------------- */
+const start=async d=>{await load();if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else dash()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
