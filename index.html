@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lakshan Pro – Face and Palm Reading Studio</title>
-<meta name="claude:search" content="A professional face reading and palmistry consultation studio with in-browser AI. Practitioners upload face and palm photos; the app detects facial proportions, hand shape and palm lines automatically, then builds a reading report with trait scores. Dark premium consulting software with client history, knowledge base and backups.">
+<meta name="claude:search" content="A password-protected professional face reading and palmistry consultation studio with in-browser AI and an audit log. Practitioners upload face and palm photos; the app detects facial proportions, hand shape and palm lines automatically, then builds a reading report with trait scores. Dark premium consulting software with client history, knowledge base and backups.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,8 +36,9 @@ nav button{display:block;width:100%;text-align:left;background:none;border:0;bor
 nav button.on,nav button:hover{background:var(--card);color:var(--ink)}nav button.on{box-shadow:inset 3px 0 var(--acc)}
 .side-foot{position:absolute;bottom:18px;left:14px;right:14px;font-size:12px;color:var(--mut)}
 main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
-@media(max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}.brand{margin-bottom:8px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.side-foot{display:none}}
+@media(max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}.brand{margin-bottom:8px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.side-foot{position:static;display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}}
 </style>
+<div id="gate" class="gate"></div>
 <div class="app">
 <aside>
  <div class="brand">
@@ -49,9 +50,10 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
   <button data-v="new">New reading</button>
   <button data-v="hist">Clients &amp; history</button>
   <button data-v="kb">Knowledge base</button>
-  <button data-v="set">Settings &amp; backup</button>
+  <button data-v="set">Settings &amp; users</button>
+ <button data-v="audit" data-admin hidden>Audit log</button>
  </nav>
- <div class="side-foot">Data stays in this browser. Export a backup regularly.</div>
+ <div class="side-foot" id="who"></div>
 </aside>
 <main id="main"><p style="color:var(--mut)">Loading studio…</p></main>
 </div>
@@ -100,6 +102,14 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .rep h3.part{font-size:25px;border-bottom:2px solid #d9925f;margin-top:34px}.ptab{width:100%;border-collapse:collapse;font-size:13.5px}.ptab td,.ptab th{padding:7px;border-bottom:1px solid #e3d8c9;text-align:left;vertical-align:top}.ptab th{font-size:11px;color:#7a6e62;font-weight:500}.ptab td:first-child{width:24%}
 .fgrid.dark .fcard{border-color:var(--line);background:var(--card)}.fgrid.dark .fcard h4{color:var(--acc)}.fgrid.dark th{color:var(--mut);border-color:var(--line)}.fgrid.dark td{border-color:var(--line)}.fgrid.dark td:first-child{color:var(--mut)}.fgrid.dark .fres{background:#0e1c1a}.fgrid.dark .fres span,.fgrid.dark .lv,.fgrid.dark .mu{color:var(--mut)}.fgrid.dark .lv.hi{color:var(--acc)}.fgrid.dark .lv.lo{color:#7fb3d5}
 .fprev{margin:18px 0}.fprev summary{cursor:pointer;margin-bottom:10px}
+.gate{display:none}body.locked .gate{display:grid;min-height:100vh;place-items:center;padding:20px;background:radial-gradient(circle at 30% 20%,#173330,#0c1716 60%)}body.locked .app{display:none}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:420px}.gcard h2{font-size:28px;margin-top:14px}.gcard form{display:grid;gap:4px}.gcard label{margin-top:8px}.gcard .btn{width:100%;margin-top:16px}
+.gerr{color:var(--bad);min-height:1.2em;font-size:14px;margin:10px 0 0}.linkb{background:none;border:0;color:var(--acc2);cursor:pointer;margin-top:10px;font-size:14px;min-height:40px;padding:0}
+.rcode{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:1px;background:#0e1c1a;border:1px dashed var(--acc);border-radius:10px;padding:14px;text-align:center;margin:14px 0;word-break:break-all;color:var(--acc)}
+.seg{display:flex;gap:6px;margin:6px 0 4px}.seg label{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;margin:0;color:var(--ink);font-size:14px;cursor:pointer}.seg input{width:16px;min-height:16px}.seg label:has(input:checked){border-color:var(--acc);background:#22403a}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:6px 0}.chk input{width:18px;min-height:18px}
+.side-foot{display:grid;gap:8px}.side-foot span{color:var(--ink);font-size:14px}.side-foot small{display:block;color:var(--mut);font-size:12px}.side-foot .chip{justify-content:center}
+.warnrow td{color:#e6b35a}.btn:disabled{opacity:.6;cursor:wait}
 .tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
 .advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
 @media(max-width:600px){.advg{grid-template-columns:1fr}.pal{columns:1}}
@@ -129,7 +139,7 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 {
 /* ---------------- Knowledge data ---------------- */
 const TN={L:'Leadership',I:'Intellect',E:'Emotional warmth',C:'Creativity',P:'Practicality',M:'Communication',V:'Vitality',S:'Intuition'};
-const SEC={per:'Personality overview',mind:'Mind & intellect',emo:'Emotions & relationships',car:'Career & wealth',vit:'Energy & vitality'};
+const SECN={per:'Personality overview',mind:'Mind & intellect',emo:'Emotions & relationships',car:'Career & wealth',vit:'Energy & vitality'};
 const o=(l,t,tr='')=>({l,t,tr});
 const FACE=[
 {id:'shape',label:'Face shape',sec:'per',opts:[o('Round','Warm, sociable and nurturing; values comfort, family and harmony.','E2M1'),o('Oval','Balanced and diplomatic; adapts easily and handles people gracefully.','M2C1'),o('Square','Determined and practical with strong willpower; a natural organiser and leader.','L2P2'),o('Rectangle / long','Methodical and ambitious; plans carefully and works steadily toward big goals.','I2P1'),o('Heart','Creative, intuitive and quick-witted; idealistic with an inspiring presence.','C2S1'),o('Diamond','Detail-focused, persistent and independent; prefers to control their own path.','I1L1'),o('Triangle','Sharp, sensitive mind; creative but can become restless without new challenges.','I1C1')]},
@@ -578,11 +588,120 @@ async function analysePalm(src){return serial(async()=>{const img=await imgOf(sr
  return palmFeatures(lm,img)})}
 return{analyseFace,analysePalm,PALACES,ELEMENTS,setRef,REF,METRICS}})();
 
-/* ---------------- Storage ---------------- */
-let S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};
+/* ---------------- Storage (encrypted) ---------------- */
+const BLANK_SETTINGS=()=>({name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''});
+let S={settings:BLANK_SETTINGS(),readings:[],seq:0};
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('lakshanPro',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-async function load(){try{const d=await idb();const v=await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(v)S=Object.assign(S,v)}catch(e){}}
-async function persist(){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(S,'state');t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){toast('Browser storage unavailable – use Export backup');return false}}
+async function kvGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+async function kvPut(k,v){const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function kvDel(k){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+async function persist(){try{if(!SEC.key)throw 0;await kvPut('state_enc',await aesEnc(SEC.key,enc.encode(JSON.stringify(S))));return true}catch(e){toast('Could not save – browser storage unavailable');return false}}
+
+/* ---------------- Security: encryption, accounts, lock ---------------- */
+const enc=new TextEncoder(),dec=new TextDecoder(),ITER=210000;
+const SEC={raw:null,key:null,user:null,auth:null,audit:[],locked:false,last:Date.now()};
+async function kdf(pw,salt,iter){const b=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter||ITER,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function aesEnc(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv,ct:new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}}
+async function aesDec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},key,o.ct))}
+async function wrapFor(pw,raw){const salt=crypto.getRandomValues(new Uint8Array(16));return{salt,iter:ITER,w:await aesEnc(await kdf(pw,salt),raw)}}
+async function unwrapWith(pw,rec){return aesDec(await kdf(pw,rec.salt,rec.iter),rec.w)}
+async function useKey(raw){SEC.raw=raw;SEC.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newRecovery=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>B32[b%32]).join('').match(/.{4}/g).join('-');
+const normRec=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const pwOK=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+const roleName=r=>r==='admin'?'Administrator':'Practitioner';
+const isAdmin=()=>SEC.user&&SEC.user.role==='admin';
+async function saveAuth(){await kvPut('auth',SEC.auth)}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+/* ---------------- Super password (master recovery) ----------------
+   Each installation's data key is sealed with this public key. The matching private key is stored only
+   in encrypted form – it opens solely with the super password, which itself is not in this file. */
+const SUPER={"kid":"m1-mxzzlyy0","pub":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA2s+wzfPZyv9iOyeeXIOrjF4EiSDQu46wfs/lFLUZ7CbUyEvqYr7pO9Aw9tNgKObhkTCwDHVNG5JHwP/hUEEdAEe6GduIgOr8thC/I0uCuu7CAznMCW+U3Obomds0GvhH35r1GfZZIM7aBi9R72T3jp2yWOi4+S2I4FdSwYzCDeuQO7+4DJOyyAhhovRSFTlwyxjftehDyH/RUcnNLP/b+z3JXRRVS+3W1EtKAEJiFfCAjco07giUrQr/wM6h4bQ8daTPiXEI6KizogaD3uw5RduXM8hk67h2GTDKuZzWhP61U9Up9qCjdBimahD/UxMBcIbizZxPu72O+I7un1YknkUKRJAOWSjv1rSwdCDM//ZuyYnCC5LsOESYqGQ2Kbg6D2rjwtnwKEh85IqG9NVegp2cjtHUZKlxOwnpwmV7NHoecJBT24y3ybhVCOJJp1CybJAbF6IZMjS+zmShihTNM1gKOD2LubLxcMEMEculjUbyLyWAHBRln9jl3TxRLGGfAgMBAAE=","salt":"0jOI9pPFUp2ZTtbamUNI7Q==","iv":"I42/Dw1hu1AyMxh7","iter":600000,"ct":"SrIdF5cm6UZhyJPx4tvPqsgmoKBuEgNTfef6672xN0b/LVLgM2Jnsyw2imQS9GP08ZM6JUVVyDhAwvvyTYEWLX82Ps6jSZpQBjliy0IezKgNaisPj/17TefGv/nKgHUhFnv2oJOwJPA9VZ2kC4qzlVVzUHgnhwQPuy0SwQdUZHKrkp+oZ3AWUICuARKMIVwB3bSsM8NUsfTBjCnqF3dvZtMJ8CRrkIb6lbriyStbpo88NCJB+z9Dwlt+ePotX1P3MkQhBpXqPUvDvxGbgHaoA+QCki7Io+J5WPzvCH3Cuny7BYG9dCaOCF7/Af0PNWpFLyaoN8QPlUjLzNbHUmb652bxFFyEp5vmC/Vg/+yrLfovJzwINOJBgR/3fRlCBlefFSdTdb/Ql8xMhphwRT0ogaKSZiCGcofqTSWEZomG92IImrtPCRqarCEypyUfQFxJdKHIM7pzGmwf5weLmMDO9T61NHT00v83npEgqHc4nMaEBFyNMHQpHV+Fc2kypEygZY3pkimaUj21X9Q9QUQsuYtE7lhHP0sbtGrCRBi0Ga7z9Y/Nh7FiNrkZ7YyH79eAiEXA4t+FBxi30Yh14ggwkeqY+3tHTTVmPF84iHgF1OO1r5VtBhAeRM0FBGuG2xSdSTmJyeECXHByWsm22AmR7lq4kTcSSaZkon+8JLotyg5FchzawAb9u2QOuaM///qskflhVbT7rswUSuwo0yYKt02r6PPqHjJaWNS+3t3P8n/9B962LYHT9Q6DZOMpTVWflGvKXJQ3+nQz2p3D3KwMsMy32bUOlIHf9xCxLfSSBJ8mH2Sajb2EaAAANNptLXRH/vnEuzXLyuUhB7b61ErSJW0nvSp2f1Smy/WNkZszLjqlpREXVWkC2BBSRmj4J9b8xkpQMaEdVGL6AQT97qXi07/iOyIe7Mc+7WxI8QEalSqq9YWVKuUDll+B19TAPNf2EA1L81c9BPlTMKe5MejG4E2k/ADC1DT+oDd72yz+rUoRFefme50iPZMopYCEY2dHHaQKcNALmZapEv5lGsxCanu6cWY4DvdhtG8i36gT15sQ2qggw7FPE8fuNHITuL4DzyPm1sRHzjKktQS7B++f3Q1x18leEE/wyzl7DCSSLYLqmZtg0HjEWEqnDY0EdsVz5qBm7xhqmEFiWFm7Mj+VqwwxKzG2A0WLr6NARaH3W0dX3L7NXuIcCgDY6t0Xvj/4ta0JG7Km4Al8/IVDDmkIJQwAx+ZDIkzIT5rYiOw3w8tMgQkDh9kExYLDJvFgzAKKWZMS2OCpAHsIGu4ONO2zsHg35RvAv4hdTrU2IfqH0IeeHiz4o65ApZiBB4uu9VSt9jLJ/jLOiPin5RjnmQjiB8OJKN8E24h640byiGP/U2DvYCrl0mYVdgS4NJ8CO5lfpNCrZpZMgGSP/f6P/8zNnLqbxRq1Vka2lJ0v66nqzLCQfsat47C9MXsk8j3vR7K/HJJXXFen720BX3A/Jyl0sdri3wWezeXJywNQdNIU3ZjYW1q01W9pXVpF9XhKFySvGKIkW0kiJGaa7vi4FFw2L33w1ZBcaxUX9WMTDyPbAZxi5gZBjLd4IjKLC2KF1hQQfZ6vjKNZkrRHE25/iarqjBRP/ReUaVaNx7DKvkLhElgHd1HBwKfgfdMEKE5OBkAu5U3FzhJmVWu0CM9lZh2hzA5Gtkn76MN/MVCRHP405725dxIXWOP5eKm/YRu5jLOpo+vHo8X1ua6V4uQzWGwZbZJWD/Gzaptco9Ji8DyM4KsNIdlhoRnXxvHUS8sARPyZxz3t6fKek2U6Rx5z08HD9MVeTc9LgEQnV3a68d6NZ82ZV9m4qdssWCE4Zdj2JAXAVXA//7M1pwk2QM+B41z/xKDz7xO1SxzU7XaKErpjVZtTHs/0FXcw3c+D4EtNN5vZM5bgV3DPEqctZTUm5nExuRdg3p3wY878VwV1qLRI+o+huaKQjd67P14O2sEmMr0+rziwh7HqSIwAtv8jbXc+u2LAzVNkIvJlaqnL/OYUgcJusEg6O63Iim7hNkHxGz8tnwQsI2h0qH2fMaol3nw5uEAbrabe01zhuNxnNLGtyiPml0BFQod3kaCuhEVEOjovLp9nOYS8lCWsbfSFK75mf63fWS5vdDTlGUu4etuEFI5WtAhFhufkg+xFgGVgq7youcgT6o8Ru4nzdFSynZJrwXogOxEIRf9byyG9FvR2N1+L2Ao0PtR2qM++81WaXU+dNNE3KyKkMhFMgs8mKlFiNl9RPeeFHECKZpI2hkTWB+zaf8Xm4JdKRSTKBnSn0n3dFNUYPpVA/97eRK4FscJYbiRbdB5hJrKsKYcmn25Gr9cgvsbNlpFMQM68nvPtqygQTJZUYl51fDEtuZP/7FKawDA/uOgoHiBBf3ZctVWy5YB8T2c="};
+async function wrapMaster(raw){const pk=await crypto.subtle.importKey('spki',unb64(SUPER.pub),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);return{kid:SUPER.kid,ct:new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,raw))}}
+async function unwrapMaster(pw){const k=await kdf(pw,unb64(SUPER.salt),SUPER.iter);const pk8=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(SUPER.iv)},k,unb64(SUPER.ct));
+ const pk=await crypto.subtle.importKey('pkcs8',pk8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);return new Uint8Array(await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,SEC.auth.master.ct))}
+async function ensureMaster(){if(SEC.raw&&(!SEC.auth.master||SEC.auth.master.kid!==SUPER.kid)){SEC.auth.master=await wrapMaster(SEC.raw);await saveAuth()}}
+
+/* ---------------- Audit log (encrypted, hash-chained) ---------------- */
+async function sha(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),b=>b.toString(16).padStart(2,'0')).join('')}
+const aHash=e=>sha(JSON.stringify([e.i,e.ts,e.u,e.role,e.a,e.t,e.d,e.p]));
+let auditQ=Promise.resolve();
+function audit(a,t,d,anon){auditQ=auditQ.then(async()=>{if(!SEC.key)return;const L=SEC.audit,e={i:L.length+1,ts:new Date().toISOString(),u:anon?'(not signed in)':SEC.user?SEC.user.u:'system',role:anon?'':SEC.user?SEC.user.role:'',a,t:String(t||''),d:String(d||''),p:L.length?L[L.length-1].h:'GENESIS'};
+ e.h=await aHash(e);L.push(e);await kvPut('audit_enc',await aesEnc(SEC.key,enc.encode(JSON.stringify(L))))}).catch(()=>{});return auditQ}
+async function verifyAudit(){let p='GENESIS';for(const e of SEC.audit){if(e.p!==p||await aHash(e)!==e.h)return e.i;p=e.h}return 0}
+async function preauth(entry){const L=(await kvGet('preauth'))||[];L.push({...entry,ts:new Date().toISOString()});await kvPut('preauth',L.slice(-200))}
+const ACT={SETUP:'System set up',LOGIN:'Signed in',LOGIN_FAILED:'Failed sign-in',LOGOUT:'Signed out',LOCK:'Locked screen',AUTO_LOCK:'Auto-locked (inactivity)',UNLOCK:'Unlocked',
+ READING_CREATED:'Reading created',READING_UPDATED:'Reading updated',READING_OPENED:'Reading opened',READING_DELETED:'Reading deleted',FOLLOWUP_STARTED:'Follow-up started',
+ REPORT_VIEWED:'Report viewed',REPORT_PRINTED:'Report printed / PDF',REPORT_COPIED:'Report text copied',PHOTO_UPLOADED:'Photo uploaded',PHOTO_REMOVED:'Photo removed',
+ AI_FACE:'AI face analysis',AI_PALM:'AI palm analysis',PROFILE_SAVED:'Practitioner profile changed',BACKUP_EXPORTED:'Backup exported',BACKUP_IMPORTED:'Backup imported',DATA_ERASED:'All readings erased',
+ USER_CREATED:'User created',USER_DISABLED:'User disabled',USER_ENABLED:'User enabled',USER_DELETED:'User deleted',PASSWORD_CHANGED:'Own password changed',PASSWORD_RESET:'Password reset by admin',
+ PASSWORD_RECOVERED:'Password reset with recovery code',PASSWORD_SUPER:'Password reset with super password',RECOVERY_REGENERATED:'Recovery code regenerated',AUTOLOCK_CHANGED:'Auto-lock time changed',AUDIT_EXPORTED:'Audit log exported',AUDIT_VERIFIED:'Audit log verified'};
+
+/* ---------------- Gate: set-up, sign-in, lock, recovery ---------------- */
+const G=()=>$('gate');let hotData=null;
+function gateShell(title,sub,body){document.body.classList.add('locked');G().innerHTML=`<div class="gcard"><div class="brand" style="justify-content:center"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="#d9925f" stroke-width="1.5"/><path d="M13 30c0-6 1-12 2-16m3 16c0-7 0-13 1-18m3 18c0-7 0-12 1-16m3 16c0-5 0-9 1-12M12 30c2 4 14 4 16 0" fill="none" stroke="#5fb8a3" stroke-width="1.6" stroke-linecap="round"/></svg><div><b>Lakshan Pro</b><small>Face &amp; Palm Reading Studio</small></div></div><h2>${title}</h2><p class="note">${sub}</p>${body}<p class="gerr" id="gerr" role="alert"></p></div>`}
+const gerr=m=>{const e=$('gerr');if(e)e.textContent=m};
+function busy(btn,on){if(btn){btn.disabled=on;btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent=on?'Please wait…':btn.dataset.t}}
+function showSetup(){gateShell('Secure set-up','Create the administrator account. Every start of the application will need a password, and all data will be encrypted on this device.',
+ `<form id="gf"><label for="g_c">Centre / practitioner name (prints on reports)</label><input id="g_c" autocomplete="organization">
+ <label for="g_n">Administrator full name</label><input id="g_n" required autocomplete="name"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none">
+ <label for="g_p">Password (min 8 characters, letters and numbers)</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm password</label><input id="g_p2" type="password" required autocomplete="new-password">
+ <button class="btn p" id="gbtn">Create account and encrypt data</button></form>`);
+ $('gf').onsubmit=async e=>{e.preventDefault();const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,n=$('g_n').value.trim();
+  if(!/^[a-z0-9._-]{3,30}$/.test(u))return gerr('Username: 3–30 letters, numbers, dot, dash or underscore.');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');
+  busy($('gbtn'),true);const raw=crypto.getRandomValues(new Uint8Array(32)),rc=newRecovery();
+  SEC.auth={v:1,lockMin:15,users:[{u,name:n||u,role:'admin',active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,raw)}],rec:await wrapFor(normRec(rc),raw),master:await wrapMaster(raw)};
+  await useKey(raw);SEC.user=SEC.auth.users[0];const legacy=await kvGet('state');if(legacy&&legacy.readings)S=Object.assign(S,legacy);const c=$('g_c').value.trim();if(c&&!S.settings.name)S.settings.name=c;
+  await saveAuth();await persist();await kvDel('state');await audit('SETUP',u,`Administrator created${legacy&&legacy.readings?`; ${legacy.readings.length} existing readings encrypted`:''}`);await audit('LOGIN',u,'First sign-in');showRecovery(rc,enter)}}
+function showRecovery(rc,next){gateShell('Save your recovery code','If every password is forgotten, this code is the only way to unlock the data. Write it down and keep it somewhere safe – it is shown only once.',
+ `<div class="rcode">${rc}</div><label class="chk"><input type="checkbox" id="g_ok"> I have written down the recovery code</label><button class="btn p" id="gbtn" disabled>Continue</button>`);
+ $('g_ok').onchange=e=>$('gbtn').disabled=!e.target.checked;$('gbtn').onclick=()=>next()}
+async function showLogin(msg){const lo=(await kvGet('lockout'))||{n:0,until:0};
+ gateShell('Sign in','Enter your username and password to open the application.',`<form id="gf"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none"><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Sign in</button></form><button class="linkb" id="g_fr">Forgot password? Reset with recovery code or super password</button>`);
+ if(msg)gerr(msg);$('g_fr').onclick=showRecover;setTimeout(()=>$('g_u')&&$('g_u').focus(),50);
+ $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
+  const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,usr=SEC.auth.users.find(x=>x.u===u);busy($('gbtn'),true);
+  try{if(!usr||!usr.active)throw 0;const raw=await unwrapWith(p,usr.wrap);await useKey(raw);SEC.user=usr;await kvPut('lockout',{n:0,until:0});await openData();
+   const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
+   usr.last=new Date().toISOString();await saveAuth();try{await ensureMaster()}catch(e){}await audit('LOGIN',u,'');enter()}
+  catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u:u||'(blank)',why:!usr?'unknown user':!usr.active?'disabled account':'wrong password'});
+   gerr(n>=5?`Incorrect username or password. Sign-in paused for ${Math.min(900,30*2**(n-5))} seconds.`:'Incorrect username or password.');$('g_p').value=''}}}
+function showRecover(){gateShell('Reset password','Use the recovery code saved at set-up, or the super password, to set a new password for any user.',
+ `<form id="gf"><div class="seg" role="radiogroup"><label><input type="radio" name="gm" value="rc" checked> Recovery code</label><label><input type="radio" name="gm" value="sp"> Super password</label></div>
+ <label for="g_r" id="g_rl">Recovery code</label><input id="g_r" required autocomplete="off" autocapitalize="characters"><label for="g_u">Username to reset</label><input id="g_u" required autocapitalize="none"><label for="g_p">New password</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm new password</label><input id="g_p2" type="password" required autocomplete="new-password"><button class="btn p" id="gbtn">Reset password</button></form><button class="linkb" id="g_bk">Back to sign in</button>`);
+ $('g_bk').onclick=()=>showLogin();
+ $('gf').onchange=e=>{if(e.target.name!=='gm')return;const sp=e.target.value==='sp';$('g_rl').textContent=sp?'Super password':'Recovery code';$('g_r').type=sp?'password':'text';$('g_r').value='';$('g_r').autocapitalize=sp?'none':'characters'};
+ $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
+  const sp=$('gf').querySelector('[name=gm]:checked').value==='sp',u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,usr=SEC.auth.users.find(x=>x.u===u);
+  if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');if(!usr)return gerr('No such user.');
+  if(sp&&!SEC.auth.master)return gerr('Super password reset is not yet enabled on this device. An administrator must sign in once after the update.');busy($('gbtn'),true);
+  try{const raw=sp?await unwrapMaster($('g_r').value):await unwrapWith(normRec($('g_r').value),SEC.auth.rec);usr.wrap=await wrapFor(p,raw);usr.active=true;await saveAuth();await useKey(raw);SEC.user=usr;await kvPut('lockout',{n:0,until:0});await openData();
+   const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
+   await ensureMaster().catch(()=>{});await audit(sp?'PASSWORD_SUPER':'PASSWORD_RECOVERED',u,'');await audit('LOGIN',u,sp?'After super-password reset':'After recovery');enter()}
+  catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u,why:sp?'wrong super password':'wrong recovery code'});
+   gerr((sp?'Super password':'Recovery code')+' is not correct.'+(n>=5?` Reset paused for ${Math.min(900,30*2**(n-5))} seconds.`:''))}}}
+function showUnlock(){const u=SEC.user;gateShell('Locked',`Signed in as <b>${esc(u.name)}</b> (${roleName(u.role)}). Enter your password to continue.`,
+ `<form id="gf"><input type="text" value="${esc(u.u)}" autocomplete="username" hidden><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Unlock</button></form><button class="linkb" id="g_sw">Sign out / switch user</button>`);
+ setTimeout(()=>$('g_p')&&$('g_p').focus(),50);$('g_sw').onclick=logout;
+ $('gf').onsubmit=async e=>{e.preventDefault();busy($('gbtn'),true);try{await unwrapWith($('g_p').value,u.wrap);SEC.locked=false;document.body.classList.remove('locked');G().innerHTML='';SEC.last=Date.now();audit('UNLOCK',u.u,'')}
+  catch(x){busy($('gbtn'),false);audit('LOGIN_FAILED',u.u,'Wrong password on lock screen');gerr('Incorrect password.');$('g_p').value=''}}}
+function lock(auto){if(!SEC.user||SEC.locked)return;SEC.locked=true;audit(auto?'AUTO_LOCK':'LOCK',SEC.user.u,'');showUnlock()}
+async function logout(){if(SEC.user)await audit('LOGOUT',SEC.user.u,'');location.reload()}
+async function openData(){const st=await kvGet('state_enc');if(st){S=Object.assign({settings:BLANK_SETTINGS(),readings:[],seq:0},JSON.parse(dec.decode(await aesDec(SEC.key,st))))}
+ const au=await kvGet('audit_enc');SEC.audit=au?JSON.parse(dec.decode(await aesDec(SEC.key,au))):[]}
+function enter(){SEC.locked=false;SEC.last=Date.now();document.body.classList.remove('locked');G().innerHTML='';renderWho();try{refreshRef()}catch(e){}
+ const d=hotData;if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else go('dash')}
+function renderWho(){const u=SEC.user;$('who').innerHTML=`<span>${esc(u.name)}<small>${roleName(u.role)}</small></span><button class="chip" id="b_lock">Lock</button><button class="chip" id="b_out">Sign out</button>`;
+ $('b_lock').onclick=()=>lock(false);$('b_out').onclick=logout;document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin())}
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{SEC.last=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{if(SEC.user&&!SEC.locked&&SEC.auth&&Date.now()-SEC.last>(SEC.auth.lockMin||15)*60000)lock(true)},20000);
+function askPw(title,body,fn){$('mt').textContent=title;$('mb').innerHTML=esc(body)+'<label for="m_pw" style="margin-top:12px">Your password</label><input id="m_pw" type="password" autocomplete="current-password">';$('modal').style.display='grid';setTimeout(()=>$('m_pw').focus(),30);
+ $('myes').onclick=async()=>{const pw=$('m_pw').value;try{await unwrapWith(pw,SEC.user.wrap)}catch(e){toast('Incorrect password');return}$('modal').style.display='none';$('mb').textContent='';fn(pw)};$('mno').onclick=()=>{$('modal').style.display='none';$('mb').textContent=''}}
+function askText(title,body,label,fn,type='password'){$('mt').textContent=title;$('mb').innerHTML=esc(body)+`<label for="m_tx" style="margin-top:12px">${esc(label)}</label><input id="m_tx" type="${type}" autocomplete="new-password">`;$('modal').style.display='grid';setTimeout(()=>$('m_tx').focus(),30);
+ $('myes').onclick=()=>{const v=$('m_tx').value;$('modal').style.display='none';$('mb').textContent='';fn(v)};$('mno').onclick=()=>{$('modal').style.display='none';$('mb').textContent=''}}
 
 /* ---------------- Helpers ---------------- */
 const $=i=>document.getElementById(i);const M=$('main');
@@ -601,7 +720,8 @@ function age(dob){if(!dob)return '';const b=new Date(dob+'T00:00'),n=new Date();
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)};
 function go(v,keep){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='new'&&!keep){cur=blank();step=0}
- ({dash,new:wizard,hist,kb,set:settings})[v]();scrollTo(0,0)}
+ if(v==='audit'&&!isAdmin())v='dash';
+ ({dash,new:wizard,hist,kb,set:settings,audit:auditView})[v]();scrollTo(0,0)}
 
 /* ---------------- Dashboard ---------------- */
 function dash(){const R=S.readings,mo=today().slice(0,7);
@@ -640,7 +760,7 @@ function wizard(){
 function show(i){step=i;if(i===2&&Object.keys(cur.palmAI||{}).length)pickPalm();for(let k=0;k<4;k++)$('p'+k).style.display=k===i?'':'none';
  M.querySelectorAll('.steps button').forEach((b,k)=>b.classList.toggle('on',k===i));
  $('prev').style.visibility=i?'visible':'hidden';$('next').style.display=i<3?'':'none';
- if(i===3)paneReport();snap()}
+ if(i===3){paneReport();if(cur.id)audit('REPORT_VIEWED',cur.id+' · '+cur.client.name,'')}snap()}
 
 function paneClient(){const c=cur.client;const P=$('p0');
  const F=[['name','Client name *','text'],['gender','Gender','sel:|Male|Female|Other'],['dob','Date of birth','date'],['phone','Phone','tel'],['email','Email','email'],['city','City','text'],['hand','Dominant hand','sel:Right|Left'],['purpose','Purpose of consultation','sel:General guidance|Career|Business|Relationship / marriage|Education|Health & lifestyle|Other'],['fee','Fee (₹)','number']];
@@ -713,11 +833,11 @@ const ov={zones:false,map:false,sym:false,pts:false};
 function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
 async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
- try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();
+ try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();audit('AI_FACE',(cur.id||'new reading')+' · '+(cur.client.name||''),`${Object.keys(r.sel).length} features; photo quality ${r.adv.quality}/100`);
   st('face',`${Object.keys(r.sel).length} of ${FACE.length} features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus region analysis, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
 async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
- try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};draw&&draw();pickPalm();
+ try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};audit('AI_PALM',(cur.id||'new reading')+' · '+(cur.client.name||''),(side==='L'?'Left':'Right')+' palm; '+r.strokes.length+' lines traced');draw&&draw();pickPalm();
   const found=Object.keys(LN).filter(k=>r.sel[k]&&!(k==='fate'&&r.sel[k][0]===4)&&!(k==='sun'&&r.sel[k][0]===2));
   const dom=cur.client.hand==='Left'?'L':'R';
   st(id,`Hand shape measured; lines traced: ${found.join(', ')||'none clear'}.${side!==dom&&cur.palmAI[dom]?' The reading uses the dominant hand.':''} ${r.warn.join(' ')}`,r.warn.length?'warn':'ok')}
@@ -737,9 +857,9 @@ function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1
   cv.onpointermove=e=>{if(!drawing)return;drawing.p.push(pt(e));draw()};
   cv.onpointerup=cv.onpointercancel=()=>{drawing=null;snap()}};
  const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
- $(id+'_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();e.target.value='';analyse_()};
+ $(id+'_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();e.target.value='';audit('PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');analyse_()};
  $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
- $(id+'_del').onclick=()=>{if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
+ $(id+'_del').onclick=()=>{audit('PHOTO_REMOVED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
  if(id==='face'){document.querySelectorAll('[data-ov]').forEach(b=>{b.classList.toggle('on',ov[b.dataset.ov]);b.onclick=()=>{ov[b.dataset.ov]=!ov[b.dataset.ov];b.classList.toggle('on',ov[b.dataset.ov]);draw()}})}
  else{$(id+'_undo').onclick=()=>{pd.strokes.pop();draw()};$(id+'_clr').onclick=()=>{pd.strokes=[];draw()};
   $(id+'_cols').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$(id+'_cols').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
@@ -858,7 +978,7 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
  <div class="rep" id="report">
  <div class="rh"><div><h2>Face &amp; Palm Reading Report</h2><div style="color:#7a6e62">Report ID ${esc(r.id||'(unsaved)')} · ${fmtD(r.date)}</div></div>
  <div style="text-align:right;font-size:14px"><b>${esc(s.name||'Practitioner name')}</b><br>${esc(s.title)}${s.phone?'<br>'+esc(s.phone):''}${s.email?'<br>'+esc(s.email):''}${s.addr?'<br>'+esc(s.addr):''}</div></div>
- <div class="meta">${[['Client',c.name],['Gender',c.gender],['Date of birth',c.dob?fmtD(c.dob)+' ('+age(c.dob)+' yrs)':''],['Phone',c.phone],['City',c.city],['Dominant hand',c.hand],['Purpose',c.purpose]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}:</span> ${esc(v)}</div>`).join('')}</div>
+ <div class="meta">${[['Client',c.name],['Gender',c.gender],['Date of birth',c.dob?fmtD(c.dob)+' ('+age(c.dob)+' yrs)':''],['Phone',c.phone],['City',c.city],['Dominant hand',c.hand],['Purpose',c.purpose],['Prepared by',(SEC.auth.users.find(u=>u.u===(r.createdBy||SEC.user.u))||SEC.user).name]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}:</span> ${esc(v)}</div>`).join('')}</div>
  ${imgs.length?`<div class="imgs">${imgs.map(([src,t])=>`<figure><img src="${src}" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div>`:''}
  <h3 class="part">Face reading – feature by feature</h3>${r.faceImg||Object.keys(r.face).length?`<div class="fgrid">${featureCards(r)}</div>`:'<p class="mu">No face reading recorded.</p>'}
  ${advRep(r,fm)}
@@ -872,25 +992,33 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
  <div class="disc">This report is based on traditional face reading (Samudrika Shastra / physiognomy) and palmistry. It is offered for self-reflection and guidance only and is not medical, psychological, legal or financial advice.</div></div>`;
  const rn=()=>{r.notes=$('r_notes').value;r.advice=$('r_adv').value;$('rn').innerHTML=(r.notes?`<h3>Practitioner observations</h3><p style="white-space:pre-wrap">${esc(r.notes)}</p>`:'')+(r.advice?`<h3>Guidance &amp; remedies</h3><p style="white-space:pre-wrap">${esc(r.advice)}</p>`:'');snap()};
  $('r_notes').oninput=rn;$('r_adv').oninput=rn;rn();
- $('r_print').onclick=()=>{try{window.print()}catch(e){toast('Printing is blocked here – open the HTML file in your browser')}};
- $('r_copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').innerText);toast('Report text copied')}catch(e){toast('Copy blocked – select the report and copy manually')}};
+ $('r_print').onclick=()=>{audit('REPORT_PRINTED',(r.id||'unsaved')+' · '+c.name,'');try{window.print()}catch(e){toast('Printing is blocked here – open the HTML file in your browser')}};
+ $('r_copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').innerText);toast('Report text copied');audit('REPORT_COPIED',(r.id||'unsaved')+' · '+c.name,'')}catch(e){toast('Copy blocked – select the report and copy manually')}};
  $('r_save').onclick=save}
 
+function diffR(o,n){if(!o)return 'New reading';const ch=[],k=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+ const cf=Object.keys({...o.client,...n.client}).filter(x=>k(o.client[x],n.client[x]));if(cf.length)ch.push('client ('+cf.join(', ')+')');
+ const ff=Object.keys({...o.face,...n.face}).filter(x=>k(o.face[x],n.face[x]));if(ff.length)ch.push('face ('+ff.join(', ')+')');
+ const pf=Object.keys({...o.palm,...n.palm}).filter(x=>k(o.palm[x],n.palm[x]));if(pf.length)ch.push('palm ('+pf.join(', ')+')');
+ if(k(o.mounts,n.mounts))ch.push('mounts');if(k(o.marks,n.marks))ch.push('marks');if(o.faceImg!==n.faceImg)ch.push('face photo');
+ if((o.palmL||{}).img!==(n.palmL||{}).img||(o.palmR||{}).img!==(n.palmR||{}).img)ch.push('palm photo');if(k((o.palmL||{}).strokes,(n.palmL||{}).strokes)||k((o.palmR||{}).strokes,(n.palmR||{}).strokes))ch.push('palm line marks');
+ if(o.notes!==n.notes||o.advice!==n.advice)ch.push('notes / guidance');return ch.length?'Changed: '+ch.join('; '):'Saved without changes'}
 async function save(){const c=cur.client;if(!c.name.trim()){show(0);toast('Enter the client name first');$('c_name').focus();return}
- if(!cur.id){S.seq=(S.seq||0)+1;cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0')}
- const i=S.readings.findIndex(r=>r.id===cur.id);const copy=JSON.parse(JSON.stringify(cur));if(i>=0)S.readings[i]=copy;else S.readings.push(copy);
- if(await persist())toast('Saved '+cur.id);try{refreshRef()}catch(e){}const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
-function openR(id,toReport){const r=S.readings.find(x=>x.id===id);if(!r)return;cur=Object.assign(blank(),JSON.parse(JSON.stringify(r)));step=toReport?3:0;go('new',true)}
+ const isNew=!cur.id;if(isNew){S.seq=(S.seq||0)+1;cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0');cur.createdBy=SEC.user.u;cur.createdAt=new Date().toISOString()}
+ cur.updatedBy=SEC.user.u;cur.updatedAt=new Date().toISOString();
+ const i=S.readings.findIndex(r=>r.id===cur.id);const old=i>=0?S.readings[i]:null,detail=diffR(old,cur);const copy=JSON.parse(JSON.stringify(cur));if(i>=0)S.readings[i]=copy;else S.readings.push(copy);
+ if(await persist()){toast('Saved '+cur.id);audit(isNew?'READING_CREATED':'READING_UPDATED',cur.id+' · '+c.name,detail)}try{refreshRef()}catch(e){}const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
+function openR(id,toReport){const r=S.readings.find(x=>x.id===id);if(!r)return;audit(toReport?'REPORT_VIEWED':'READING_OPENED',r.id+' · '+r.client.name,'');cur=Object.assign(blank(),JSON.parse(JSON.stringify(r)));step=toReport?3:0;go('new',true)}
 
 /* ---------------- History ---------------- */
 function hist(){M.innerHTML=`<div class="head"><div><h1>Clients &amp; history</h1><p>${S.readings.length} saved readings</p></div><div style="flex:1 1 260px;max-width:380px"><label for="q">Search name, phone, city or ID</label><input id="q" type="search"></div></div><div class="box scroll" id="ht"></div>`;
  const draw=()=>{const q=$('q').value.toLowerCase();const L=S.readings.filter(r=>[r.id,r.client.name,r.client.phone,r.client.city,r.client.purpose].join(' ').toLowerCase().includes(q)).reverse();
-  $('ht').innerHTML=L.length?`<table class="stack"><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Phone</th><th>Purpose</th><th>Actions</th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.id)}</td><td>${fmtD(r.date)}</td><td>${esc(r.client.name)}</td><td>${esc(r.client.phone)}</td><td>${esc(r.client.purpose)}</td><td><div class="acts" style="margin:0"><button class="btn" data-o="${esc(r.id)}">Edit</button><button class="btn" data-r="${esc(r.id)}">Report</button><button class="btn" data-n="${esc(r.id)}">Follow-up</button><button class="btn d" data-d="${esc(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="note">No matching readings.</p>'};
+  $('ht').innerHTML=L.length?`<table class="stack"><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Phone</th><th>Purpose</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.id)}</td><td>${fmtD(r.date)}</td><td>${esc(r.client.name)}</td><td>${esc(r.client.phone)}</td><td>${esc(r.client.purpose)}</td><td>${r.updatedAt?new Date(r.updatedAt).toLocaleDateString('en-IN')+' · '+esc(r.updatedBy||''):''}</td><td><div class="acts" style="margin:0"><button class="btn" data-o="${esc(r.id)}">Edit</button><button class="btn" data-r="${esc(r.id)}">Report</button><button class="btn" data-n="${esc(r.id)}">Follow-up</button>${isAdmin()?`<button class="btn d" data-d="${esc(r.id)}">Delete</button>`:''}</div></td></tr>`).join('')}</tbody></table>`:'<p class="note">No matching readings.</p>'};
  $('q').oninput=draw;draw();
  $('ht').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.o)openR(d.o);if(d.r)openR(d.r,1);
-  if(d.n){const r=S.readings.find(x=>x.id===d.n);cur=blank();cur.client=Object.assign({},r.client);cur.notes='Follow-up to '+r.id;step=1;go('new',true)}
-  if(d.d)ask('Delete reading?','Reading '+d.d+' will be removed permanently from this browser.',async()=>{S.readings=S.readings.filter(x=>x.id!==d.d);await persist();draw();toast('Deleted')})}}
+  if(d.n){const r=S.readings.find(x=>x.id===d.n);cur=blank();cur.client=Object.assign({},r.client);cur.notes='Follow-up to '+r.id;step=1;audit('FOLLOWUP_STARTED',r.id+' · '+r.client.name,'');go('new',true)}
+  if(d.d&&isAdmin())askPw('Delete reading?','Reading '+d.d+' will be removed permanently. Confirm with your password.',async()=>{const r=S.readings.find(x=>x.id===d.d);S.readings=S.readings.filter(x=>x.id!==d.d);await persist();audit('READING_DELETED',d.d+' · '+(r?r.client.name:''),'');draw();toast('Deleted')})}}
 
 /* ---------------- Knowledge base ---------------- */
 function kb(){M.innerHTML=`<div class="head"><div><h1>Knowledge base</h1><p>Every feature and meaning used by the report engine.</p></div><div style="flex:1 1 260px;max-width:380px"><label for="kq">Search meanings</label><input id="kq" type="search"></div></div><div class="box kb" id="kbb"></div>`;
@@ -902,19 +1030,64 @@ function kb(){M.innerHTML=`<div class="head"><div><h1>Knowledge base</h1><p>Ever
   h+=`<h3>Palm line colour code</h3><div class="tools">${LINES.map(([n,c])=>`<span class="chip"><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
   $('kbb').innerHTML=h||'<p class="note">Nothing matches.</p>'};$('kq').oninput=draw;draw()}
 
-/* ---------------- Settings ---------------- */
-function settings(){const s=S.settings;const F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
- M.innerHTML=`<div class="head"><div><h1>Settings &amp; backup</h1><p>These details print on every report header.</p></div></div>
- <div class="box"><h2>Practitioner profile</h2><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
- <div class="box"><h2>Face reading norms</h2><p class="note">Face features are scored against reference proportions. After 12 good-quality saved readings, the norms start adapting to your own clients automatically.</p><p><b>${refN}</b> readings used so far${refN<12?' – using built-in norms':''}.</p></div>
- <div class="box"><h2>Backup and restore</h2><p class="note">Readings, photos and marks are stored only in this browser. Export a backup file regularly and keep it safe.</p>
- <div class="acts"><button class="btn p" id="exp">Export backup (.json)</button><button class="btn" id="imp">Import backup</button><button class="btn d" id="wipe">Erase all data</button></div><p class="note" id="bk"></p></div>`;
- $('ssave').onclick=async()=>{F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist())toast('Profile saved')};
- $('exp').onclick=()=>{try{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lakshan-pro-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('bk').textContent='Backup downloaded. If nothing downloaded, this viewer blocks downloads – use the HTML file in your browser.'}catch(e){toast('Download blocked in this viewer')}};
+/* ---------------- Settings & users ---------------- */
+function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
+ M.innerHTML=`<div class="head"><div><h1>Settings &amp; users</h1><p>Signed in as ${esc(SEC.user.name)} (${roleName(SEC.user.role)}).</p></div></div>
+ <div class="box"><h2>My password</h2><form id="cpw" class="grid"><input type="text" value="${esc(SEC.user.u)}" autocomplete="username" hidden><div><label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password" required></div><div><label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password" required></div><div><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="cpb">Change password</button></div></div>
+ ${adm?`<div class="box"><h2>Practitioner profile</h2><p class="note">Prints on every report header.</p><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
+ <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td><div class="acts" style="margin:0">${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+ <h3 style="margin-top:18px">Add user</h3><form id="nu" class="grid"><div><label for="nu_n">Full name</label><input id="nu_n" required></div><div><label for="nu_u">Username</label><input id="nu_u" required autocapitalize="none"></div><div><label for="nu_r">Role</label><select id="nu_r"><option value="practitioner">Practitioner</option><option value="admin">Administrator</option></select></div><div><label for="nu_p">Temporary password</label><input id="nu_p" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="nub">Add user</button></div>
+ <p class="note">Practitioners can create, view and print readings. Only administrators can delete readings, manage users, see the audit log, export or import backups and erase data.</p></div>
+ <div class="box"><h2>Security</h2><div class="grid"><div><label for="alm">Auto-lock after inactivity</label><select id="alm">${[5,10,15,30,60].map(m=>`<option value="${m}" ${(SEC.auth.lockMin||15)==m?'selected':''}>${m} minutes</option>`).join('')}</select></div></div>
+ <div class="acts"><button class="btn" id="rgen">Generate new recovery code</button></div><p class="note">All readings, photos and the audit log are encrypted (AES-256) on this device. Without a password or the recovery code they cannot be read.</p></div>
+ <div class="box"><h2>Face reading norms</h2><p class="note">After 12 good-quality saved readings, the face norms start adapting to your own clients automatically.</p><p><b>${refN}</b> readings used so far${refN<12?' – using built-in norms':''}.</p></div>
+ <div class="box"><h2>Backup and restore</h2><p class="note">Backups are encrypted with a backup password you choose. Keep the file and the password safe.</p>
+ <div class="acts"><button class="btn p" id="exp">Export encrypted backup</button><button class="btn" id="imp">Import backup</button><button class="btn d" id="wipe">Erase all readings</button></div><p class="note" id="bk"></p></div>`:''}`;
+ $('cpb').onclick=async()=>{const p0=$('cp0').value,p1=$('cp1').value;if(!pwOK(p1))return toast('New password: min 8 characters with letters and numbers');if(p1!==$('cp2').value)return toast('New passwords do not match');
+  try{await unwrapWith(p0,SEC.user.wrap)}catch(e){audit('LOGIN_FAILED',SEC.user.u,'Wrong current password while changing password');return toast('Current password is not correct')}
+  SEC.user.wrap=await wrapFor(p1,SEC.raw);await saveAuth();audit('PASSWORD_CHANGED',SEC.user.u,'');['cp0','cp1','cp2'].forEach(i=>$(i).value='');toast('Password changed')};
+ if(!adm)return;
+ $('ssave').onclick=async()=>{const ch=F.filter(([k])=>s[k]!==$('s_'+k).value).map(([,l])=>l);F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist()){toast('Profile saved');audit('PROFILE_SAVED','',ch.join(', ')||'No changes')}};
+ $('nub').onclick=async()=>{const n=$('nu_n').value.trim(),u=$('nu_u').value.trim().toLowerCase(),p=$('nu_p').value,r=$('nu_r').value;
+  if(!n||!/^[a-z0-9._-]{3,30}$/.test(u))return toast('Enter a name and a username (3–30 letters/numbers)');if(SEC.auth.users.some(x=>x.u===u))return toast('That username already exists');if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');
+  SEC.auth.users.push({u,name:n,role:r,active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,SEC.raw)});await saveAuth();audit('USER_CREATED',u,`${n}, ${roleName(r)}`);toast('User added');settings()};
+ M.querySelector('tbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=k=>SEC.auth.users.find(x=>x.u===k),admins=()=>SEC.auth.users.filter(x=>x.role==='admin'&&x.active).length;
+  if(d.rp)askText('Reset password','Set a new temporary password for '+d.rp+'. Tell the user to change it after signing in.','New password',async p=>{if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');find(d.rp).wrap=await wrapFor(p,SEC.raw);find(d.rp).active=true;await saveAuth();audit('PASSWORD_RESET',d.rp,'');toast('Password reset');settings()});
+  if(d.tg){const u=find(d.tg);if(u.active&&u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');u.active=!u.active;saveAuth().then(()=>{audit(u.active?'USER_ENABLED':'USER_DISABLED',u.u,'');settings()})}
+  if(d.du){const u=find(d.du);if(u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');askPw('Delete user?','User '+u.u+' will be removed. Their past audit entries remain.',async()=>{SEC.auth.users=SEC.auth.users.filter(x=>x.u!==u.u);await saveAuth();audit('USER_DELETED',u.u,u.name);settings()})}};
+ $('alm').onchange=async e=>{SEC.auth.lockMin=+e.target.value;await saveAuth();audit('AUTOLOCK_CHANGED','',e.target.value+' minutes');toast('Auto-lock updated')};
+ $('rgen').onclick=()=>askPw('New recovery code','The old recovery code will stop working. Confirm with your password.',async()=>{const rc=newRecovery();SEC.auth.rec=await wrapFor(normRec(rc),SEC.raw);await saveAuth();audit('RECOVERY_REGENERATED','','');
+  $('mt').textContent='New recovery code';$('mb').innerHTML=`<div class="rcode">${rc}</div><p>Write it down and keep it safe. It will not be shown again.</p>`;$('modal').style.display='grid';$('myes').textContent='Done';$('mno').hidden=true;$('myes').onclick=()=>{$('modal').style.display='none';$('mb').textContent='';$('myes').textContent='Yes';$('mno').hidden=false}});
+ $('exp').onclick=()=>askText('Encrypted backup','Choose a password for this backup file (min 8 characters). You will need it to restore.','Backup password',async bp=>{if(!pwOK(bp))return toast('Backup password: min 8 characters with letters and numbers');
+  try{const salt=crypto.getRandomValues(new Uint8Array(16)),o=await aesEnc(await kdf(bp,salt),enc.encode(JSON.stringify(S)));
+   const out=JSON.stringify({format:'lakshan-pro-encrypted-1',created:new Date().toISOString(),by:SEC.user.u,readings:S.readings.length,salt:b64(salt),iter:ITER,iv:b64(o.iv),ct:b64(o.ct)});
+   const a1=document.createElement('a');a1.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a1.download='lakshan-pro-backup-'+today()+'.json';document.body.appendChild(a1);a1.click();a1.remove();
+   audit('BACKUP_EXPORTED','',S.readings.length+' readings (encrypted)');$('bk').textContent='Encrypted backup downloaded. If nothing downloaded, this viewer blocks downloads – use the app on your own site.'}catch(e){toast('Download blocked in this viewer')}});
  $('imp').onclick=()=>$('importFile').click();
- $('wipe').onclick=()=>ask('Erase all data?','All readings and settings in this browser will be deleted. Export a backup first.',async()=>{S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};await persist();settings();toast('All data erased')})}
-$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.readings))throw 0;
- ask('Import backup?',`Merge ${d.readings.length} readings into the current data? Readings with the same ID are replaced.`,async()=>{d.readings.forEach(r=>{const i=S.readings.findIndex(x=>x.id===r.id);if(i>=0)S.readings[i]=r;else S.readings.push(r)});S.seq=Math.max(S.seq||0,d.seq||0);if(d.settings&&!S.settings.name)S.settings=d.settings;await persist();toast('Backup imported');settings()})}catch(x){toast('Not a valid Lakshan Pro backup')}};fr.readAsText(f);e.target.value=''};
+ $('wipe').onclick=()=>askPw('Erase all readings?','All readings and photos will be deleted. User accounts and the audit log are kept. Export a backup first.',async()=>{const n=S.readings.length;S.readings=[];S.seq=0;await persist();audit('DATA_ERASED','',n+' readings deleted');settings();toast('All readings erased')})}
+async function mergeBackup(d){d.readings.forEach(r=>{const i=S.readings.findIndex(x=>x.id===r.id);if(i>=0)S.readings[i]=r;else S.readings.push(r)});S.seq=Math.max(S.seq||0,d.seq||0);if(d.settings&&!S.settings.name)S.settings=d.settings;await persist();audit('BACKUP_IMPORTED','',d.readings.length+' readings merged');toast('Backup imported');settings()}
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f||!isAdmin())return;const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch(x){return toast('Not a valid Lakshan Pro backup')}
+ if(d.format==='lakshan-pro-encrypted-1')askText('Import encrypted backup',`Backup from ${new Date(d.created).toLocaleString('en-IN')} with ${d.readings} readings. Enter its backup password.`,'Backup password',async bp=>{
+  try{const plain=JSON.parse(dec.decode(await aesDec(await kdf(bp,unb64(d.salt),d.iter),{iv:unb64(d.iv),ct:unb64(d.ct)})));ask('Import backup?',`Merge ${plain.readings.length} readings? Readings with the same ID are replaced.`,()=>mergeBackup(plain))}catch(x){toast('Wrong backup password')}});
+ else if(Array.isArray(d.readings))ask('Import backup?',`Merge ${d.readings.length} readings from an older unencrypted backup? Readings with the same ID are replaced.`,()=>mergeBackup(d));else toast('Not a valid Lakshan Pro backup')};fr.readAsText(f);e.target.value=''};
+
+/* ---------------- Audit log view (admin) ---------------- */
+function auditView(){const L=SEC.audit,users=[...new Set(L.map(e=>e.u))],acts=[...new Set(L.map(e=>e.a))];const wk=Date.now()-7*864e5;
+ M.innerHTML=`<div class="head"><div><h1>Audit log</h1><p>Every sign-in, reading, report, photo, AI run, export and setting change – encrypted and hash-chained so edits can be detected.</p></div>
+ <div class="acts" style="margin:0"><button class="btn" id="av">Verify integrity</button><button class="btn p" id="ax">Export CSV</button><button class="btn" id="ac">Copy CSV</button></div></div>
+ <div class="grid" style="margin-bottom:18px"><div class="stat"><b>${L.length}</b><span>Total entries</span></div><div class="stat"><b>${L.filter(e=>e.a==='LOGIN'&&Date.parse(e.ts)>wk).length}</b><span>Sign-ins, last 7 days</span></div><div class="stat"><b>${L.filter(e=>e.a==='LOGIN_FAILED'&&Date.parse(e.ts)>wk).length}</b><span>Failed sign-ins, last 7 days</span></div><div class="stat"><b>${L.filter(e=>/^READING_(CREATED|UPDATED)$/.test(e.a)&&Date.parse(e.ts)>wk).length}</b><span>Readings saved, last 7 days</span></div></div>
+ <div class="box"><div class="grid"><div><label for="aq">Search</label><input id="aq" type="search" placeholder="Client, reading ID, detail"></div><div><label for="au">User</label><select id="au"><option value="">All users</option>${users.map(u=>`<option>${esc(u)}</option>`).join('')}</select></div>
+ <div><label for="aa">Action</label><select id="aa"><option value="">All actions</option>${acts.map(a=>`<option value="${a}">${esc(ACT[a]||a)}</option>`).join('')}</select></div><div><label for="af">From</label><input id="af" type="date"></div><div><label for="at">To</label><input id="at" type="date"></div></div>
+ <p class="note" id="ares"></p><div class="scroll" id="atab"></div></div>`;
+ const rows=()=>{const q=$('aq').value.toLowerCase(),u=$('au').value,a=$('aa').value,f=$('af').value,t=$('at').value;return L.filter(e=>{const dl=new Date(e.ts),ds=dl.getFullYear()+'-'+String(dl.getMonth()+1).padStart(2,'0')+'-'+String(dl.getDate()).padStart(2,'0');
+  return(!u||e.u===u)&&(!a||e.a===a)&&(!f||ds>=f)&&(!t||ds<=t)&&(!q||(e.t+' '+e.d+' '+(ACT[e.a]||e.a)).toLowerCase().includes(q))}).reverse()};
+ const draw=()=>{const R=rows();$('ares').textContent=`${R.length} matching entries${R.length>300?' – showing latest 300':''}`;
+  $('atab').innerHTML=R.length?`<table class="stack"><thead><tr><th>#</th><th>Date and time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>${R.slice(0,300).map(e=>`<tr class="${e.a==='LOGIN_FAILED'?'warnrow':''}"><td>${e.i}</td><td>${new Date(e.ts).toLocaleString('en-IN')}</td><td>${esc(e.u)}${e.role?`<br><small class="note">${roleName(e.role)}</small>`:''}</td><td>${esc(ACT[e.a]||e.a)}</td><td>${esc(e.t)}</td><td>${esc(e.d)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">No entries match.</p>'};
+ ['aq','au','aa','af','at'].forEach(i=>$(i).oninput=draw);draw();
+ const csv=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return['#,Date and time,User,Role,Action,Record,Details,Hash'].concat(rows().reverse().map(e=>[e.i,new Date(e.ts).toLocaleString('en-IN'),e.u,e.role?roleName(e.role):'',ACT[e.a]||e.a,e.t,e.d,e.h].map(q).join(','))).join('\r\n')};
+ $('av').onclick=async()=>{const bad=await verifyAudit();audit('AUDIT_VERIFIED','',bad?'Problem at entry '+bad:'Chain intact');bad?ask('Integrity problem',`The audit chain breaks at entry #${bad}. Entries from that point may have been altered.`,()=>{}):toast(`Audit log intact – all ${L.length} entries verified`)};
+ $('ax').onclick=()=>{try{const a1=document.createElement('a');a1.href=URL.createObjectURL(new Blob(['\ufeff'+csv()],{type:'text/csv'}));a1.download='lakshan-pro-audit-'+today()+'.csv';document.body.appendChild(a1);a1.click();a1.remove();audit('AUDIT_EXPORTED','',rows().length+' entries (CSV)')}catch(e){toast('Download blocked in this viewer – use Copy CSV')}};
+ $('ac').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied');audit('AUDIT_EXPORTED','',rows().length+' entries (copied)')}catch(e){toast('Copy blocked')}}}
 
 /* ---------------- Hot reload state (text only) ---------------- */
 function snap(){try{window.claude?.hot?.snapshot(()=>({step,cur:{...cur,faceAI:null,palmAI:{},faceImg:null,palmL:{img:null,strokes:[]},palmR:{img:null,strokes:[]}}}))}catch(e){}}
@@ -925,7 +1098,8 @@ function refreshRef(){const rows=S.readings.map(r=>r.faceAI&&r.faceAI.adv).filte
  const out={};Object.keys(REF0).forEach(k=>{const [m0,s0]=REF0[k];const v=rows.map(r=>r[k]).filter(x=>x!=null&&isFinite(x));const n=v.length;
   if(n<12){out[k]=[m0,s0];return}const m=v.reduce((a,x)=>a+x,0)/n,sd=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/n),w=n/(n+20);out[k]=[m*w+m0*(1-w),Math.max(s0*0.5,sd*w+s0*(1-w))]});AI.setRef(out)}
 /* ---------------- Boot ---------------- */
-const start=async d=>{await load();try{refreshRef()}catch(e){}if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else dash()};
+const start=async d=>{hotData=d;if(!window.crypto||!crypto.subtle){document.body.classList.add('locked');G().innerHTML='<div class="gcard"><h2>Secure connection needed</h2><p class="note">Open the application over https (your website) to use encryption and passwords.</p></div>';return}
+ SEC.auth=await kvGet('auth');if(!SEC.auth)showSetup();else showLogin()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
