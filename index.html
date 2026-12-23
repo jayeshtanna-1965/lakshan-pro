@@ -92,6 +92,14 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .zbar{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:600}.zbar i{display:grid;place-items:center;font-style:normal;color:#1a0f08;min-width:0;white-space:nowrap;overflow:hidden}.zbar i:nth-child(1){background:#f0b98d}.zbar i:nth-child(2){background:#d9925f}.zbar i:nth-child(3){background:#b46c3e;color:#fff}
 .pal{columns:2;column-gap:18px;padding-left:22px;margin:0;font-size:13px}.pal li{break-inside:avoid;margin:3px 0}.pal em{font-style:normal;color:var(--acc2)}
 .regs{display:grid;gap:6px;font-size:13px}.regs>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px 10px}.regs b{min-width:72px}.regs span{color:var(--mut);flex:1 1 180px}.regs em{font-style:normal;font-size:12px}.regs .up{color:var(--acc2)}.regs .dn{color:#e6b35a}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px}
+.fcard{border:1px solid #e3d8c9;border-radius:12px;padding:14px 16px;break-inside:avoid}.fcard h4{font-family:Marcellus,serif;font-weight:400;font-size:19px;margin:0 0 8px;color:#173330}
+.fcard table{width:100%;border-collapse:collapse;font-size:13px}.fcard th{font-size:11px;color:#7a6e62;font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid #e3d8c9}.fcard td{padding:6px;border-bottom:1px solid #eee5d8;vertical-align:top}.fcard td:first-child{width:28%;color:#5d5248}.fcard td b{display:block}
+.fres{background:#f3ebe0;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13.5px}.fres span{font-size:11px;color:#7a6e62;margin-right:8px}.fres em{font-style:normal;font-size:11px;background:#173330;color:#a8f0de;border-radius:5px;padding:1px 6px}
+.lv{font-style:normal;font-size:11px;color:#7a6e62}.lv.hi{color:#b46c3e}.lv.lo{color:#3b6e8f}.mu{color:#8a7e72;font-size:12.5px}.fsum{font-size:13px;margin:8px 0 0}
+.rep h3.part{font-size:25px;border-bottom:2px solid #d9925f;margin-top:34px}.ptab{width:100%;border-collapse:collapse;font-size:13.5px}.ptab td,.ptab th{padding:7px;border-bottom:1px solid #e3d8c9;text-align:left;vertical-align:top}.ptab th{font-size:11px;color:#7a6e62;font-weight:500}.ptab td:first-child{width:24%}
+.fgrid.dark .fcard{border-color:var(--line);background:var(--card)}.fgrid.dark .fcard h4{color:var(--acc)}.fgrid.dark th{color:var(--mut);border-color:var(--line)}.fgrid.dark td{border-color:var(--line)}.fgrid.dark td:first-child{color:var(--mut)}.fgrid.dark .fres{background:#0e1c1a}.fgrid.dark .fres span,.fgrid.dark .lv,.fgrid.dark .mu{color:var(--mut)}.fgrid.dark .lv.hi{color:var(--acc)}.fgrid.dark .lv.lo{color:#7fb3d5}
+.fprev{margin:18px 0}.fprev summary{cursor:pointer;margin-bottom:10px}
 .tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
 .advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
 @media(max-width:600px){.advg{grid-template-columns:1fr}.pal{columns:1}}
@@ -125,14 +133,15 @@ const SEC={per:'Personality overview',mind:'Mind & intellect',emo:'Emotions & re
 const o=(l,t,tr='')=>({l,t,tr});
 const FACE=[
 {id:'shape',label:'Face shape',sec:'per',opts:[o('Round','Warm, sociable and nurturing; values comfort, family and harmony.','E2M1'),o('Oval','Balanced and diplomatic; adapts easily and handles people gracefully.','M2C1'),o('Square','Determined and practical with strong willpower; a natural organiser and leader.','L2P2'),o('Rectangle / long','Methodical and ambitious; plans carefully and works steadily toward big goals.','I2P1'),o('Heart','Creative, intuitive and quick-witted; idealistic with an inspiring presence.','C2S1'),o('Diamond','Detail-focused, persistent and independent; prefers to control their own path.','I1L1'),o('Triangle','Sharp, sensitive mind; creative but can become restless without new challenges.','I1C1')]},
-{id:'forehead',label:'Forehead',sec:'mind',opts:[o('Broad and high','Strong intellect and abstract thinking; good at learning, planning and early achievement.','I2'),o('Narrow','Focused and practical; prefers concrete tasks and clear instructions.','P2'),o('Sloping back','Quick decision-maker; action-oriented and trusts instinct.','L1V1'),o('Rounded','Imaginative thinker; generates original ideas.','C2'),o('Straight / vertical','Logical and methodical; checks facts before acting.','I1P1')]},
-{id:'brows',label:'Eyebrows',sec:'mind',opts:[o('Thick and straight','Direct, logical and determined; says what they mean.','L1P1'),o('Thin and arched','Refined and sensitive with an artistic eye.','C1E1'),o('High arched','Expressive and sociable; enjoys drama and attention.','M1C1'),o('Close-set','Intense focus; may worry or overthink details.','I1'),o('Wide-set','Easygoing and tolerant; gives others space.','E1'),o('Joined in the middle','Strong-willed and protective; can be possessive.','L1')]},
-{id:'eyes',label:'Eyes',sec:'mind',opts:[o('Large','Emotionally open and expressive; connects easily with others.','E2M1'),o('Small','Observant and private; careful before trusting.','I1P1'),o('Deep-set','Serious, reflective and perceptive; sees beneath the surface.','I1S1'),o('Prominent','Talkative and enthusiastic; persuasive speaker.','M2'),o('Almond','Balanced, charming and intuitive.','C1E1'),o('Wide-set','Broad-minded visionary; sees the big picture.','C1S1')]},
+{id:'forehead',label:'Forehead',sec:'mind',opts:[o('Broad and high','Strong intellect and abstract thinking; good at learning, planning and early achievement.','I2'),o('Narrow','Focused and practical; prefers concrete tasks and clear instructions.','P2'),o('Sloping back','Quick decision-maker; action-oriented and trusts instinct.','L1V1'),o('Rounded','Imaginative thinker; generates original ideas.','C2'),o('Straight / vertical','Logical and methodical; checks facts before acting.','I1P1'),o('Medium, balanced','Balanced intellect and practical sense; thinks and acts in good measure.','I1P1')]},
+{id:'brows',label:'Eyebrows',sec:'mind',opts:[o('Thick and straight','Direct, logical and determined; says what they mean.','L1P1'),o('Thin and arched','Refined and sensitive with an artistic eye.','C1E1'),o('High arched','Expressive and sociable; enjoys drama and attention.','M1C1'),o('Close-set','Intense focus; may worry or overthink details.','I1'),o('Wide-set','Easygoing and tolerant; gives others space.','E1'),o('Joined in the middle','Strong-willed and protective; can be possessive.','L1'),o('Medium, natural','Balanced temperament; steady energy and good relations with siblings and friends.','E1L1')]},
+{id:'eyes',label:'Eyes',sec:'mind',opts:[o('Large','Emotionally open and expressive; connects easily with others.','E2M1'),o('Small','Observant and private; careful before trusting.','I1P1'),o('Deep-set','Serious, reflective and perceptive; sees beneath the surface.','I1S1'),o('Prominent','Talkative and enthusiastic; persuasive speaker.','M2'),o('Almond','Balanced, charming and intuitive.','C1E1'),o('Wide-set','Broad-minded visionary; sees the big picture.','C1S1'),o('Medium, balanced','Balanced emotional expression; clear and steady outlook.','E1I1')]},
 {id:'nose',label:'Nose',sec:'car',opts:[o('Straight','Fair and principled; balanced judgement in money and work.','P1I1'),o('Roman / aquiline','Ambitious and commanding; strong executive and managerial drive.','L2'),o('Upturned','Optimistic and friendly; generous but sometimes impulsive with money.','M1E1'),o('Broad','Hardworking and resourceful; good capacity to earn and hold wealth.','P2'),o('Narrow','Selective and refined; careful spender.','I1'),o('Fleshy tip','Traditionally linked with attracting wealth and enjoying comfort.','P1E1')]},
-{id:'lips',label:'Lips and mouth',sec:'emo',opts:[o('Full lips','Warm, generous and affectionate; expresses love openly.','E2'),o('Thin lips','Self-disciplined and reserved; precise with words and feelings.','P1I1'),o('Upper lip fuller','Expressive and dramatic; enjoys being appreciated.','M1'),o('Lower lip fuller','Fun-loving and pleasure-seeking; enjoys life fully.','E1C1'),o('Wide mouth','Outgoing and sociable; at ease with groups.','M2'),o('Small mouth','Private and careful with words; loyal to a few.','P1')]},
-{id:'chin',label:'Chin and jaw',sec:'per',opts:[o('Strong / prominent','Strong willpower and stamina; finishes what they start.','L2V1'),o('Square jaw','Stubborn and enduring; reliable under pressure.','P1V1'),o('Round','Kind and generous; peacemaker.','E1'),o('Pointed','Quick and creative; dislikes routine.','C1'),o('Receding','Gentle and accommodating; avoids conflict.','E1'),o('Cleft','Charismatic; enjoys recognition.','M1')]},
-{id:'ears',label:'Ears',sec:'vit',opts:[o('Large','Traditionally a sign of wisdom, longevity of energy and good vitality.','V1S1'),o('Small','Cautious and rule-following; prefers security.','P1'),o('Thick lobes','Generous and considered fortunate; calm temperament.','S1E1'),o('High-set','Quick thinker; learns fast.','I1'),o('Low-set','Patient and steady; mature outlook.','P1'),o('Protruding','Independent thinker; questions convention.','I1C1')]},
-{id:'cheek',label:'Cheekbones',sec:'per',opts:[o('High','Authority and drive; comfortable holding power.','L2'),o('Full cheeks','Sociable and supportive; good team player.','M1E1'),o('Flat / low','Soft and cooperative; prefers to support rather than lead.','E1')]}
+{id:'lips',label:'Lips and mouth',sec:'emo',opts:[o('Full lips','Warm, generous and affectionate; expresses love openly.','E2'),o('Thin lips','Self-disciplined and reserved; precise with words and feelings.','P1I1'),o('Upper lip fuller','Expressive and dramatic; enjoys being appreciated.','M1'),o('Lower lip fuller','Fun-loving and pleasure-seeking; enjoys life fully.','E1C1'),o('Wide mouth','Outgoing and sociable; at ease with groups.','M2'),o('Small mouth','Private and careful with words; loyal to a few.','P1'),o('Medium, balanced','Balanced expression of feelings; honest and measured speech.','E1M1')]},
+{id:'chin',label:'Chin',sec:'per',opts:[o('Strong / prominent','Strong willpower and stamina; finishes what they start.','L2V1'),o('Square jaw','Stubborn and enduring; reliable under pressure.','P1V1'),o('Round','Kind and generous; peacemaker.','E1'),o('Pointed','Quick and creative; dislikes routine.','C1'),o('Receding','Gentle and accommodating; avoids conflict.','E1'),o('Cleft','Charismatic; enjoys recognition.','M1')]},
+{id:'jaw',label:'Jawline',sec:'per',opts:[o('Wide and strong','Determined, enduring and protective; strong willpower to see things through.','L2V1'),o('Narrow / tapered','Refined and adaptable; prefers persuasion over force.','C1M1'),o('Square and angular','Decisive, disciplined and principled; a natural executive.','L1P2'),o('Soft and rounded','Gentle, cooperative and caring; builds harmony around them.','E2'),o('Medium, balanced','Balanced firmness and flexibility; reliable without being rigid.','L1E1')]},
+{id:'ears',label:'Ears',sec:'vit',opts:[o('Large','Traditionally a sign of wisdom, longevity of energy and good vitality.','V1S1'),o('Small','Cautious and rule-following; prefers security.','P1'),o('Thick lobes','Generous and considered fortunate; calm temperament.','S1E1'),o('High-set','Quick thinker; learns fast.','I1'),o('Low-set','Patient and steady; mature outlook.','P1'),o('Protruding','Independent thinker; questions convention.','I1C1'),o('Medium, well-proportioned','Balanced listener and learner; steady fortune.','S1P1')]},
+{id:'cheek',label:'Cheekbones',sec:'per',opts:[o('High','Authority and drive; comfortable holding power.','L2'),o('Full cheeks','Sociable and supportive; good team player.','M1E1'),o('Flat / low','Soft and cooperative; prefers to support rather than lead.','E1'),o('Medium, balanced','Balanced authority and warmth; respected without being dominating.','L1E1')]}
 ];
 const PALM=[
 {id:'hand',label:'Hand shape (element)',sec:'per',opts:[o('Earth – square palm, short fingers','Practical, reliable and grounded; works well with hands and systems.','P2V1'),o('Air – square palm, long fingers','Intellectual and communicative; enjoys ideas, analysis and conversation.','I1M2'),o('Fire – long palm, short fingers','Energetic, enthusiastic and bold; a natural initiator and leader.','L2V1'),o('Water – long palm, long fingers','Sensitive, intuitive and artistic; deeply empathetic.','E1C1S1')]},
@@ -323,7 +332,7 @@ function faceAdvanced(lm,img){
  const browLen=(pathLen([70,63,105,66,107])+pathLen([300,293,334,296,336]))/2/eyeW;
  const browGap=d(107,336)/eyeW,browEye=((P(159)[1]-P(105)[1])+(P(386)[1]-P(334)[1]))/2/eyeW;
  const bridge=((Z(133)+Z(362))/2-Z(168))/eyeW;
- const noseLen=d(168,2)/d(10,152),philtrum=d(2,0)/(z3||1),chinLen=d(17,152)/(z3||1),fiveEyes=CW/eyeW;
+ const tipUp=(P(2)[1]-P(4)[1])/d(168,2),tipProj=((Z(64)+Z(294))/2-Z(4))/eyeW,angAt=(c,p,q)=>{const A=P(p),B=P(q),C=P(c);const a1=Math.atan2(A[1]-C[1],A[0]-C[0]),a2=Math.atan2(B[1]-C[1],B[0]-C[0]);let x=Math.abs(a1-a2)*180/Math.PI;return x>180?360-x:x},jawAngle=(angAt(172,234,152)+angAt(397,454,152))/2,noseLen=d(168,2)/d(10,152),philtrum=d(2,0)/(z3||1),chinLen=d(17,152)/(z3||1),fiveEyes=CW/eyeW;
  const upperLip=d(0,13),lowerLip=d(14,17),lipRatio=lowerLip/Math.max(upperLip,1);
  const jaw=d(172,397)/CW,fore=d(54,284)/CW,chin=d(148,377)/d(172,397),faceLen=(chinY-hairY)/CW;
  // --- harmony vs classical reference proportions
@@ -399,7 +408,7 @@ function faceAdvanced(lm,img){
   guides:{hair:hairFound?[hair[0]/W,hair[1]/H]:null,hairEst:(()=>{const [x,y]=P0(10);const k=(browY-hairY)/(browY-P(10)[1]||1);const b=[(P0(105)[0]+P0(334)[0])/2,(P0(105)[1]+P0(334)[1])/2];return[(b[0]+(x-b[0])*k)/W,(b[1]+(y-b[1])*k)/H]})(),brow:[(P0(105)[0]+P0(334)[0])/2/W,(P0(105)[1]+P0(334)[1])/2/H],nose:[P0(2)[0]/W,P0(2)[1]/H],chin:[P0(152)[0]/W,P0(152)[1]/H],roll:roll},
   symmetry,harmony,harmonyParts:comp.map(([k,v])=>[k,Math.round(v*100)]),
   element:[elRank[0][0],elRank[1][0]],
-  fine:{noseLen:+noseLen.toFixed(3),canthal:+canthal.toFixed(1),browLen:+browLen.toFixed(2),browGap:+browGap.toFixed(2),browEye:+browEye.toFixed(2),bridge:+bridge.toFixed(2),philtrum:+philtrum.toFixed(2),chinLen:+chinLen.toFixed(2),fiveEyes:+fiveEyes.toFixed(2),lipRatio:+lipRatio.toFixed(2),mouthTilt:+mouthTilt.toFixed(2),faceLen:+faceLen.toFixed(2)},
+  fine:{tipUp:+tipUp.toFixed(3),tipProj:+tipProj.toFixed(3),jawAngle:+jawAngle.toFixed(1),noseLen:+noseLen.toFixed(3),canthal:+canthal.toFixed(1),browLen:+browLen.toFixed(2),browGap:+browGap.toFixed(2),browEye:+browEye.toFixed(2),bridge:+bridge.toFixed(2),philtrum:+philtrum.toFixed(2),chinLen:+chinLen.toFixed(2),fiveEyes:+fiveEyes.toFixed(2),lipRatio:+lipRatio.toFixed(2),mouthTilt:+mouthTilt.toFixed(2),faceLen:+faceLen.toFixed(2)},
   palaces:pal,midline:{mx:mx/W,my:my/H,slope},ear:earRes,cheek:{zyg:+zyg.toFixed(3),zyg2:+zyg2.toFixed(3),bulge:+cheekBulge.toFixed(3),cheekJaw:+cheekJaw.toFixed(2),cheekFore:+cheekFore.toFixed(2)}}}
 
 
@@ -407,11 +416,12 @@ function faceAdvanced(lm,img){
 const REF={faceRatio:[1.19,.045],jawToCheek:[.80,.025],foreheadToCheek:[.87,.025],chinToJaw:[.234,.01],eyeToFace:[.199,.007],eyeOpen:[.30,.04],eyeGap:[1.33,.09],
  browArch:[.146,.015],browThick:[.21,.015],browGap:[1.09,.065],browLift:[.745,.065],noseToEyeGap:[1.15,.07],mouthToFace:[.40,.04],lipFull:[.32,.09],upperLower:[.63,.1],
  lowerFace:[.40,.035],upper:[.236,.035],canthal:[3.9,2.8],browLen:[1.68,.05],browEye:[.68,.075],bridge:[.65,.055],philtrum:[.22,.045],chinLen:[.50,.05],mouthTilt:[.03,.045],
- noseLen:[.307,.02],zyg:[-.67,.15],cheekJaw:[1.245,.03],cheekFore:[1.15,.03],earH:[.70,.15],earTop:[-.17,.25],earProt:[.095,.02],earLobe:[.65,.12],sym:[85,8]};
+ noseLen:[.307,.02],tipUp:[.25,.045],tipProj:[.81,.06],jawAngle:[134.3,4],middle:[.395,.039],lower:[.37,.026],zyg:[-.67,.15],cheekJaw:[1.245,.03],cheekFore:[1.15,.03],earH:[.70,.15],earTop:[-.17,.25],earProt:[.095,.02],earLobe:[.65,.12],sym:[85,8]};
 function setRef(r){Object.entries(r||{}).forEach(([k,v])=>{if(REF[k]&&v&&isFinite(v[0])&&v[1]>0)REF[k]=v})}
 const METRICS=[
  ['faceRatio','Face','Face length','long','broad',{I:.35,P:.25,E:-.35,M:-.25}],
- ['jawToCheek','Face','Jaw width','strong, wide jaw','narrow jaw',{L:.45,V:.35,C:-.2}],
+ ['jawToCheek','Jawline','Jaw width','strong, wide jaw','narrow jaw',{L:.45,V:.35,C:-.2}],
+ ['jawAngle','Jawline','Jaw angle','soft, rounded','sharp, defined',{E:.25,L:-.3,P:-.2}],
  ['foreheadToCheek','Forehead','Forehead width','broad','narrow',{C:.3,I:.25}],
  ['upper','Forehead','Forehead height','high','low',{I:.5,S:.3}],
  ['browThick','Eyebrows','Thickness','thick','fine',{L:.4,V:.35,C:-.15}],
@@ -432,6 +442,7 @@ const METRICS=[
  ['noseToEyeGap','Nose','Width','broad wings','slim',{P:.55,V:.15}],
  ['bridge','Nose','Bridge','high bridge','low bridge',{V:.4,L:.3}],
  ['noseLen','Nose','Length','long','short',{L:.25,I:.2,M:-.15}],
+ ['tipUp','Nose','Tip direction','upturned','downward',{M:.2,E:.15,P:-.2}],
  ['lipFull','Lips','Fullness','full','thin',{E:.5,M:.25,P:-.3}],
  ['mouthToFace','Lips','Mouth width','wide','small',{M:.45,L:.15}],
  ['upperLower','Lips','Upper vs lower lip','fuller upper lip','fuller lower lip',{M:.25,C:-.25}],
@@ -440,9 +451,9 @@ const METRICS=[
  ['lowerFace','Chin','Lower face','prominent','short',{P:.35,V:.3}],
  ['philtrum','Chin','Philtrum','long','short',{V:.3,P:.15}],
  ['sym','Overall','Symmetry','high','lower',{V:.35,M:.1}]];
-const REGIONS=['Face','Forehead','Eyebrows','Eyes','Cheeks','Ears','Nose','Lips','Chin','Overall'];
+const REGIONS=['Face','Forehead','Eyebrows','Eyes','Nose','Lips','Chin','Jawline','Cheeks','Ears','Overall'];
 function faceProfile(m,a){
- const e=a.ear,F=a.fine,raw={...m,...F,upper:a.zones.upper,zyg:a.cheek.zyg,cheekJaw:a.cheek.cheekJaw,cheekFore:a.cheek.cheekFore,sym:a.symmetry};
+ const e=a.ear,F=a.fine,raw={...m,...F,upper:a.zones.upper,middle:a.zones.middle,lower:a.zones.lower,zyg:a.cheek.zyg,cheekJaw:a.cheek.cheekJaw,cheekFore:a.cheek.cheekFore,sym:a.symmetry};
  if(e){raw.earH=e.h;raw.earTop=-e.topRel;raw.earProt=e.prot;raw.earLobe=e.lobe}
  const Z=k=>{const r=REF[k],v=raw[k];if(!r||v==null||!isFinite(v))return null;return Math.max(-2.5,Math.min(2.5,(v-r[0])/r[1]))};const z=k=>Z(k)??0;
  const zz={};Object.keys(REF).forEach(k=>{const v=Z(k);if(v!=null)zz[k]=v});
@@ -457,18 +468,19 @@ function faceProfile(m,a){
   Object.entries(w).forEach(([t,wt])=>R.c[t]=(R.c[t]||0)+wt*v)});
  const traits={};Object.keys(T).forEach(t=>traits[t]=W[t]?+(T[t]/Math.sqrt(W[t])).toFixed(2):0);
  // feature selection by strongest deviation
- const pick=(scores,minTop=0.35)=>{const arr=Object.entries(scores).sort((p,q)=>q[1]-p[1]);const [i,t]=arr[0],sec=arr[1]?arr[1][1]:0;if(t<minTop)return null;return[+i,Math.round(Math.max(50,Math.min(92,50+t*12+(t-sec)*15)))]};
+ const pick=(scores,bal=null)=>{const arr=Object.entries(scores).sort((p,q)=>q[1]-p[1]);const [i,t]=arr[0],sec=arr[1]?arr[1][1]:0;if(bal!=null&&t<0.75)return[bal,Math.round(60+(0.75-t)*30)];return[+i,Math.round(Math.max(50,Math.min(92,50+t*12+(t-sec)*15)))]};
  const zr=z('faceRatio'),zj=z('jawToCheek'),zf=z('foreheadToCheek'),zc=z('chinToJaw'),sel={};
  const put=(k,r)=>{if(r)sel[k]=r};
- put('shape',pick({0:-zr-0.3*Math.abs(zj),1:0.9-0.45*(Math.abs(zr)+Math.abs(zj)+Math.abs(zf)),2:-0.6*zr+zj,3:zr+0.6*zj,4:0.8*zf-0.8*zj-0.4*zc,5:-0.8*zf-0.6*zj,6:0.8*zj-0.8*zf},0));
- const zh=a.zones.hairlineFound?z('upper'):0;put('forehead',pick({0:0.7*(zh+zf),1:-zf-0.3*zh,3:0.5*zh-0.2*zf,4:0.6-0.35*(Math.abs(zh)+Math.abs(zf))},0));
- put('brows',pick({0:z('browThick')-z('browArch'),1:-z('browThick')+z('browArch'),2:z('browLift')+0.5*z('browArch'),3:-z('browGap'),4:z('browGap')},0));
- put('eyes',pick({0:z('eyeToFace')+0.5*z('eyeOpen'),1:-z('eyeToFace')-0.3*z('eyeOpen'),2:-0.7*z('browEye')-0.5*z('eyeOpen'),3:0.8*z('eyeOpen')+0.3*z('browEye'),4:-0.6*z('eyeOpen')+0.6*z('canthal'),5:z('eyeGap')},0));
- const zn=z('noseToEyeGap'),zb=z('bridge'),zl=z('noseLen');put('nose',pick({0:0.6-0.35*(Math.abs(zn)+Math.abs(zb)),1:0.8*zb+0.5*zl,2:-0.8*zl-0.3*zb,3:zn,4:-zn,5:0.5*zn-0.4*zb},0));
- const lw=smile?0.4:1;put('lips',pick({0:lw*z('lipFull'),1:-lw*z('lipFull'),2:lw*z('upperLower'),3:-lw*z('upperLower'),4:lw*z('mouthToFace'),5:-lw*z('mouthToFace')},0));
- put('chin',pick({0:0.6*z('lowerFace')+0.6*z('chinLen'),1:0.7*zj+0.6*zc,2:0.5-0.3*(Math.abs(zc)+Math.abs(zj)),3:-0.8*zc-0.4*zj,4:-0.6*z('lowerFace')-0.6*z('chinLen')},0));
- if(e)put('ears',pick({0:z('earH'),1:-z('earH'),2:z('earLobe'),3:z('earTop'),4:-z('earTop'),5:z('earProt')},0));
- const ch=zz.cheekHigh,cf=zz.cheekFull;put('cheek',pick({0:ch,1:cf,2:-ch},0));
+ put('shape',pick({0:-zr-0.3*Math.abs(zj),2:-0.6*zr+zj,3:zr+0.6*zj,4:0.8*zf-0.8*zj-0.4*zc,5:-0.8*zf-0.6*zj,6:0.8*zj-0.8*zf},1));
+ const zh=a.zones.hairlineFound?z('upper'):0;put('forehead',pick({0:0.7*(zh+zf),1:-zf-0.3*zh,3:0.6*zh-0.2*zf,4:-0.6*zh},5));
+ put('brows',pick({0:z('browThick')-z('browArch'),1:-z('browThick')+z('browArch'),2:z('browLift')+0.5*z('browArch'),3:-z('browGap'),4:z('browGap')},6));
+ put('eyes',pick({0:z('eyeToFace')+0.5*z('eyeOpen'),1:-z('eyeToFace')-0.3*z('eyeOpen'),2:-0.7*z('browEye')-0.5*z('eyeOpen'),3:0.8*z('eyeOpen')+0.3*z('browEye'),4:-0.6*z('eyeOpen')+0.6*z('canthal'),5:z('eyeGap')},6));
+ const zn=z('noseToEyeGap'),zb=z('bridge'),zl=z('noseLen');put('nose',pick({1:0.8*zb+0.5*zl,2:0.8*z('tipUp')-0.3*zl,3:zn,4:-zn,5:0.5*zn-0.4*zb},0));
+ const lw=smile?0.4:1;put('lips',pick({0:lw*z('lipFull'),1:-lw*z('lipFull'),2:lw*z('upperLower'),3:-lw*z('upperLower'),4:lw*z('mouthToFace'),5:-lw*z('mouthToFace')},6));
+ put('chin',pick({0:0.6*z('lowerFace')+0.6*z('chinLen'),1:0.7*zj+0.6*zc,3:-0.8*zc-0.4*zj,4:-0.6*z('lowerFace')-0.6*z('chinLen')},2));
+ put('jaw',pick({0:zj,1:-zj,2:-z('jawAngle')+0.3*zj,3:z('jawAngle')-0.2*zj},4));
+ if(e)put('ears',pick({0:z('earH'),1:-z('earH'),2:z('earLobe'),3:z('earTop'),4:-z('earTop'),5:z('earProt')},6));
+ const ch=zz.cheekHigh,cf=zz.cheekFull;put('cheek',pick({0:ch,1:cf,2:-ch},3));
  const regOut=REGIONS.filter(r=>regions[r]).map(r=>({region:r,obs:regions[r].obs,c:Object.fromEntries(Object.entries(regions[r].c).map(([t,v])=>[t,+v.toFixed(2)]))}));
  const rawOut={};Object.keys(REF).forEach(k=>{if(raw[k]!=null&&isFinite(raw[k]))rawOut[k]=+(+raw[k]).toFixed(4)});
  return{sel,traits,regions:regOut,raw:rawOut,earsVisible:!!e,smile}}
@@ -650,16 +662,19 @@ function paneFeat(pid,LIST,key){const P=$(pid),isPalm=key==='palm';
  P.innerHTML=`<h2>${isPalm?'Palm reading':'Face reading'}</h2>
  <p class="note">${isPalm?`Upload a close-up of each open palm (fingers spread, even light, palm filling the frame). The AI finds the hand, measures its shape and traces the heart, head, life, fate and sun lines on the photo. The dominant hand (${esc(cur.client.hand)}) drives the reading. Add or correct marks with the colour pens.`:`Upload a straight, front-facing photo. The AI maps 478 facial points, measures the proportions and selects the features below.`} Review each <b>AI</b> result and change it if needed.</p>
  <div class="two" style="margin-bottom:18px">${isPalm?['L','R'].map(s=>padHTML('palm'+s,(s==='L'?'Left':'Right')+' palm')).join(''):padHTML('face','Face photo')+`<div><h3>Advanced analysis</h3><div id="faceAdv"></div><details class="tips"><summary>Photo tips for best accuracy</summary><ul class="note" style="font-size:14px"><li>Face the camera straight; neutral expression, mouth closed.</li><li>Even front light; hairline visible (no cap or fringe); remove glasses if possible.</li><li>Fill about half the frame with the face; keep the photo sharp.</li><li>Ears cannot be judged from a front photo – set them manually.</li></ul></details><h3>Proportions</h3><div id="faceMx" class="note">Appear after a photo is analysed.</div></div>`}</div>
+ ${isPalm?'':'<details class="fprev" open><summary><h3 style="display:inline">Feature-by-feature reading</h3> <span class="note">(updates as you change selections)</span></summary><div id="featPrev" class="fgrid dark"></div></details>'}
  <div class="feat">${LIST.map(f=>`<div class="f"><label for="${key}_${f.id}">${f.label} <span id="${key}_${f.id}_b">${badge(key,f.id)}</span></label>${optSel(key+'_'+f.id,f,cur[key][f.id])}<p id="${key}_${f.id}_t"></p></div>`).join('')}</div>
  ${isPalm?`<p class="note" style="margin-top:14px">Not readable from a photo: mounts (fleshiness), thumb flexibility, relationship lines and small marks. Set these by touch and close inspection.</p><div id="palmMx" class="note"></div>
  <h3 style="margin-top:22px">Mounts</h3><div class="feat">${MOUNTS.map(m=>`<div class="f"><label for="m_${m.id}">${m.label}</label><select id="m_${m.id}">${[['','— Not observed —'],['dev','Well developed'],['flat','Flat'],['over','Over-developed']].map(([v,l])=>`<option value="${v}" ${(cur.mounts[m.id]||'')===v?'selected':''}>${l}</option>`).join('')}</select><p id="m_${m.id}_t"></p></div>`).join('')}</div>
  <h3 style="margin-top:22px">Special marks</h3><div class="marks">${MARKS.map(([id,l])=>`<label><input type="checkbox" id="k_${id}" ${cur.marks.includes(id)?'checked':''}>${l}</label>`).join('')}</div>`:''}`;
  const upd=()=>{LIST.forEach(f=>{const v=$(key+'_'+f.id).value;if(v==='')delete cur[key][f.id];else cur[key][f.id]=+v;$(key+'_'+f.id+'_t').textContent=v===''?'':f.opts[+v].t});
+  if(!isPalm)updFeatPrev();
   if(isPalm){MOUNTS.forEach(m=>{const v=$('m_'+m.id).value;if(v)cur.mounts[m.id]=v;else delete cur.mounts[m.id];$('m_'+m.id+'_t').textContent=v?m[{dev:'d',flat:'f',over:'x'}[v]]:''});cur.marks=MARKS.filter(([id])=>$('k_'+id).checked).map(([id])=>id)}snap()};
  P.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT'&&t.type!=='checkbox')return;
   const fid=t.id.startsWith(key+'_')?t.id.slice(key.length+1):null;if(fid&&cur.ai[key][fid]!=null){cur.ai[key][fid]='edit';$(t.id+'_b').innerHTML=badge(key,fid)}upd()});upd();
  if(isPalm){setupPad('palmL',cur.palmL,'L');setupPad('palmR',cur.palmR,'R');showPalmMx()}else{setupPad('face',null);showFaceMx()}}
-function showFaceMx(){const el=$('faceMx');if(el&&cur.faceAI)el.innerHTML=mxTable('face',cur.faceAI.m);const a=$('faceAdv');if(a)a.innerHTML=advPanel()}
+function updFeatPrev(){const el=$('featPrev');if(el)el.innerHTML=featureCards(cur)}
+function showFaceMx(){updFeatPrev();const el=$('faceMx');if(el&&cur.faceAI)el.innerHTML=mxTable('face',cur.faceAI.m);const a=$('faceAdv');if(a)a.innerHTML=advPanel()}
 function advPanel(){const a=cur.faceAI&&cur.faceAI.adv;if(!a)return '<p class="note">Upload a face photo: the software measures the three zones, symmetry, classical proportions, Five Elements type and the 12 palaces.</p>';
  const k=(l,v,sub)=>`<div class="kp"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`,z=a.zones;
  return `<div class="kps">${k('Photo quality',a.quality+'/100')}${k('Symmetry',a.symmetry==null?'n/a':a.symmetry+'/100')}${k('Harmony',a.harmony+'/100','vs classical proportions')}${k('Element',a.element[0],'secondary '+a.element[1])}</div>
@@ -699,7 +714,7 @@ function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
 async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
  try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();
-  st('face',`${Object.keys(r.sel).length} of 9 features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus region analysis, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
+  st('face',`${Object.keys(r.sel).length} of ${FACE.length} features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus region analysis, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
 async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
  try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};draw&&draw();pickPalm();
@@ -752,17 +767,86 @@ function analyse(r){const sec={per:[],mind:[],emo:[],car:[],vit:[]},tr={L:0,I:0,
 
 function advRep(r,map){const a=r.faceAI&&r.faceAI.adv;if(!a)return '';const F=a.fine;
  const rows=[['Eye tilt (outer corners vs inner)',F.canthal+'°',F.canthal>6?'Upturned':F.canthal<1?'Downturned':'Level'],['Eyebrow length ÷ eye width',F.browLen,''],['Gap between brows ÷ eye width',F.browGap,''],['Eyelid space (brow to eye) ÷ eye width',F.browEye,''],['Nose bridge depth',F.bridge,''],['Philtrum ÷ lower zone',F.philtrum,''],['Chin ÷ lower zone',F.chinLen,''],['Face width in eye-widths',F.fiveEyes,'Classical rule: 5'],['Lower lip ÷ upper lip',F.lipRatio,a.smiling?'Not reliable – smiling':'Classical ≈ 1.6']];
- return `<h3>Advanced physiognomy</h3><div class="advg">${map?`<figure><img src="${map}" alt="Face map"><figcaption>Measured three zones and the 12 palaces</figcaption></figure>`:''}<div>
+ return `<h3>Face map, Five Elements and 12 palaces</h3><div class="advg">${map?`<figure><img src="${map}" alt="Face map"><figcaption>Measured three zones and the 12 palaces</figcaption></figure>`:''}<div>
  <table><tbody><tr><td>Photo quality</td><td><b>${a.quality}/100</b></td></tr><tr><td>Facial symmetry</td><td><b>${a.symmetry==null?'Not measured (head turned)':a.symmetry+'/100'}</b></td></tr><tr><td>Harmony with classical proportions</td><td><b>${a.harmony}/100</b></td></tr><tr><td>Head pose (tilt / turn / nod)</td><td>${a.pose.roll}° / ${a.pose.yaw} / ${a.pose.pitch}°</td></tr></tbody></table>
  <p style="margin:10px 0 4px"><b>Five Elements type: ${a.element[0]}</b> (secondary ${a.element[1]}) – ${esc(AI.ELEMENTS[a.element[0]].t)}</p>
- <p style="margin:10px 0 4px"><b>Three zones:</b> ${esc(a.zoneDom[1])}</p>${zbar(a.zones)}
+ 
  <p style="font-size:13px;color:#7a6e62">${a.harmonyParts.map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')}</p></div></div>
- <h3>Region analysis</h3><div class="scroll"><table class="stack"><thead><tr><th>Region</th><th>Measured observations</th><th>Raises</th><th>Lowers</th></tr></thead><tbody>${regionRows(a).map(r=>`<tr><td><b>${r.region}</b></td><td>${r.obs.length?esc(r.obs.join('; ')):'Close to average proportions'}</td><td>${r.up.join(', ')}</td><td>${r.down.join(', ')}</td></tr>`).join('')}${a.earsVisible?'':'<tr><td><b>Ears</b></td><td>Not visible in the photograph</td><td></td><td></td></tr>'}</tbody></table></div>
  <h3>The 12 palaces (Mian Xiang)</h3><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Palace</th><th>Area</th><th>Reading</th><th>Interpretation</th></tr></thead><tbody>${AI.PALACES.map((p,i)=>`<tr><td>${i+1}</td><td>${p.n}</td><td>${p.a}</td><td><b>${esc(a.palaces[p.id].lvl)}</b></td><td>${esc(a.palaces[p.id].text)}</td></tr>`).join('')}</tbody></table></div>
- <h3>Fine measurements</h3><div class="scroll"><table class="stack"><thead><tr><th>Measurement</th><th>Value</th><th>Note</th></tr></thead><tbody>${rows.map(([k,v,n])=>`<tr><td>${k}</td><td>${v}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
  ${a.issues.length?`<p style="font-size:12px;color:#7a6e62">Photo notes: ${a.issues.map(esc).join(' ')}</p>`:''}`}
 function aiSec(r){const d=r.client.hand==='Left'?'L':'R';const p=r.palmAI&&(r.palmAI[d]||r.palmAI[d==='L'?'R':'L']);if(!r.faceAI&&!p)return '';
  return `<h3>Photo analysis</h3><p style="font-size:13px;color:#7a6e62">Facial landmarks (478 points) and hand landmarks (21 points) were detected automatically from the photographs; palm lines were traced from the image. Items marked AI were selected by the software; items marked verified were confirmed or changed by the practitioner.</p><div class="imgs">${r.faceAI?`<div><b>Face proportions</b>${mxTable('face',r.faceAI.m)}</div>`:''}${p?`<div><b>Hand proportions</b>${mxTable('palm',p.m)}</div>`:''}</div>`}
+
+/* ---------------- Feature-by-feature traditional interpretation ---------------- */
+const A3=(hi,avg,lo)=>({hi,avg,lo});
+const SHAPE_LONG=['Round face (Jala / Water type) – warm, sociable, nurturing and adaptable. Traditionally indicates comfort, a happy family life and popularity; should guard against indulgence and indecision.',
+ 'Oval face (balanced type) – regarded in Samudrika Shastra as the most harmonious face: diplomatic, graceful and well-liked. Success comes through tact, balance and good relationships.',
+ 'Square face (Prithvi / Metal type) – determined, practical and disciplined; a natural organiser and leader with strong stamina. Should avoid rigidity and stubbornness.',
+ 'Rectangular / long face (Wood type) – ambitious, methodical and principled; a planner with long-term vision, self-discipline and a sense of duty.',
+ 'Heart-shaped face (Fire type) – creative, intuitive and inspiring; a quick mind with an idealistic nature. Early success through talent and charm.',
+ 'Diamond face – focused, independent and persistent; detail-oriented and prefers to control their own path. Strong cheekbones give authority.',
+ 'Triangular face (broad base) – practical intelligence with strong drive and material capability; becomes restless without new challenges.'];
+const FD=[
+ {id:'shape',n:'Face shape',sel:'shape',long:SHAPE_LONG,asp:[
+  ['faceRatio','Length to width',A3(['Long','Height dominates – planning, ambition and principle.'],['Balanced','Even proportions – adaptability and balance.'],['Broad','Width dominates – warmth, sociability and enjoyment of life.'])],
+  ['jawToCheek','Lower face width',A3(['Wide lower face','Stamina and practical power; strong in action.'],['Medium','Balanced drive.'],['Tapering lower face','Mental and creative energy leads over physical force.'])],
+  ['foreheadToCheek','Upper face width',A3(['Wide upper face','Intellectual and visionary emphasis.'],['Medium','Balanced thinking and doing.'],['Narrow upper face','Practical focus; concentrates on what is in front.'])]]},
+ {id:'forehead',n:'Forehead',sel:'forehead',asp:[
+  ['foreSize','Size',A3(['Large forehead','Traditionally a sign of wisdom, intelligence and blessings from parents and elders (Parents and Career palaces).'],['Medium forehead','Balanced mental and practical energies.'],['Small forehead','Practical intelligence and an independent path; achievements grow in middle life.'])],
+  ['upper','Height',A3(['High forehead','Strong intellect and memory; good support in early life (ages ~15–30); thinks before acting.'],['Average height','Balanced intellect and practical sense; steady early life.'],['Low forehead','Action-oriented and hands-on; success comes through effort and experience rather than early advantage.'])],
+  ['foreheadToCheek','Width',A3(['Broad forehead','Broad thinking and imagination; open to new ideas, travel and a wide social circle.'],['Average width','Balanced outlook – neither narrow nor scattered.'],['Narrow forehead','A focused, specialised thinker who prefers depth over breadth; cautious with new ideas.'])]]},
+ {id:'brows',n:'Eyebrows',sel:'brows',asp:[
+  ['browArch','Shape – curve',A3(['Arched','Artistic, expressive and sociable; good taste and a diplomatic manner.'],['Gently curved','Balanced between logic and emotion; adaptable.'],['Straight','Logical, direct and practical; decisions are based on facts.'])],
+  ['browThick','Shape – thickness',A3(['Thick','Strong willpower, energy and courage; loyal to friends and siblings.'],['Medium','Balanced energy and temperament.'],['Fine','Sensitive, refined and careful; prefers calm surroundings.'])],
+  ['browGap','Distance between brows',A3(['Wide apart','Open-minded, tolerant and optimistic; forgives easily (broad Life Palace).'],['Normal gap','Balanced patience and focus.'],['Close together','Focused, intense and detail-minded; may worry or become impatient.'])],
+  ['browLift','Position – height above eyes',A3(['High above the eyes','Generous, patient and idealistic; takes time before deciding.'],['Normal position','Balanced speed of response.'],['Low, close to the eyes','Quick, decisive and action-oriented; can be impatient.'])],
+  ['browLen','Position – length',A3(['Longer than the eye','Good support from siblings and friends; long-lasting relationships (Siblings Palace).'],['About eye length','Balanced social support.'],['Shorter than the eye','Independent; relies on own effort more than on others.'])]]},
+ {id:'eyes',n:'Eyes',sel:'eyes',asp:[
+  ['eyeToFace','Size',A3(['Large eyes','Emotionally open, expressive and sensitive; artistic appreciation; trusting nature.'],['Medium eyes','Balanced emotional expression.'],['Small eyes','Observant, focused and private; careful before trusting others.'])],
+  ['eyeOpen','Shape – openness',A3(['Round, open','Warm, curious and responsive; reacts quickly to feelings.'],['Balanced','Steady emotional response.'],['Narrow / almond','Calm, perceptive and strategic; keeps feelings under control.'])],
+  ['canthal','Shape – tilt',A3(['Upturned (phoenix eyes)','Optimistic, ambitious and charming; traditionally lucky in love and career.'],['Level','Fair-minded and stable.'],['Downturned','Compassionate, kind and self-sacrificing; a good listener.'])],
+  ['eyeGap','Spacing',A3(['Wide-set','Broad-minded visionary; tolerant and patient; sees the big picture.'],['Normal spacing','Balanced focus and openness.'],['Close-set','Concentrated and detail-oriented; quick to notice errors; can be critical.'])]]},
+ {id:'nose',n:'Nose',sel:'nose',asp:[
+  ['bridge','Bridge',A3(['High, well-defined bridge','Strong vitality, self-esteem and leadership; resilience and good health (Health Palace).'],['Medium bridge','Normal energy and confidence.'],['Low bridge','Easy-going and cooperative; should conserve energy and build confidence.'])],
+  ['noseLen','Length',A3(['Long nose','Ambitious, principled and planning-oriented; values status and integrity.'],['Medium length','Balanced ambition.'],['Short nose','Spontaneous, friendly and practical; prefers quick results.'])],
+  ['noseToEyeGap','Tip and wings – width',A3(['Broad, fleshy tip','Traditionally the best sign for earning and holding wealth (Wealth Palace); generous nature.'],['Balanced tip','Steady income and sensible spending.'],['Narrow tip','Careful with money; wealth comes through planning and saving rather than risk.'])],
+  ['tipUp','Tip – direction',A3(['Upturned tip','Optimistic, friendly and generous; may spend freely.'],['Straight tip','Balanced attitude to money and people.'],['Downward-pointing tip','Shrewd and strategic; good at business and keeps own counsel.'])]]},
+ {id:'lips',n:'Lips',sel:'lips',asp:[
+  ['lipFull','Shape – fullness',A3(['Full lips','Warm, generous and affectionate; enjoys life and expresses love openly.'],['Medium lips','Balanced expression of feelings.'],['Thin lips','Self-disciplined, precise and reserved; careful with words.'])],
+  ['mouthTilt','Shape – corners',A3(['Upturned corners','Optimistic and cheerful; attracts goodwill.'],['Level corners','Even temperament.'],['Downturned corners','Serious and realistic; may hide feelings – benefits from positivity.'])],
+  ['upperLower','Proportion – upper vs lower',A3(['Fuller upper lip','Expressive and giving in relationships; enjoys appreciation.'],['Balanced lips','A balance between giving and receiving.'],['Fuller lower lip','Fun-loving and comfort-seeking; values pleasure and experience.'])],
+  ['mouthToFace','Proportion – mouth width',A3(['Wide mouth','Sociable, generous and a confident speaker; a good leadership voice.'],['Medium mouth','Balanced communication.'],['Small mouth','Private and careful with words; loyal to a small circle.'])]]},
+ {id:'chin',n:'Chin',sel:'chin',asp:[
+  ['chinLen','Structure – length',A3(['Long chin','Endurance, patience and strong willpower; stable later life.'],['Medium chin','Balanced persistence.'],['Short chin','Quick and flexible; should build patience for long-term goals.'])],
+  ['lowerFace','Structure – prominence',A3(['Prominent lower face','Practical strength and good support in later years (51+).'],['Balanced','Steady later life.'],['Short lower face','Energy is concentrated earlier in life; plan carefully for later years.'])],
+  ['chinToJaw','Shape – width',A3(['Broad chin','Stable, dependable and determined; handles responsibility well.'],['Rounded chin','Kind, warm and generous; a peacemaker.'],['Pointed chin','Creative, quick-witted and idealistic; dislikes routine.'])]]},
+ {id:'jaw',n:'Jawline',sel:'jaw',asp:[
+  ['jawToCheek','Width',A3(['Wide jaw','Determination, stamina and authority; a strong will to finish what is started.'],['Medium jaw','Balanced firmness and flexibility.'],['Narrow jaw','Gentle, adaptable and diplomatic; prefers cooperation.'])],
+  ['jawAngle','Structure – angle',A3(['Soft, rounded angle','Gentle, caring and accommodating; avoids conflict.'],['Moderately defined','Balanced firmness.'],['Sharp, defined angle','Decisive, disciplined and resilient under pressure; stands by principles.'])]]},
+ {id:'ears',n:'Ears',sel:'ears',asp:[
+  ['earH','Shape – size',A3(['Large ears','Traditionally a sign of wisdom, longevity and good fortune; a good listener.'],['Medium ears','Balanced.'],['Small ears','Quick, energetic and independent; acts fast.'])],
+  ['earLobe','Shape – lobes',A3(['Full lobes','Generous and content; associated with wealth and spiritual merit.'],['Medium lobes','Balanced.'],['Thin lobes','Self-made; works hard for security.'])],
+  ['earProt','Shape – projection',A3(['Protruding','Independent thinker and risk-taker; questions convention.'],['Normal','Balanced.'],['Close to the head','Cooperative and conventional; works well within systems.'])],
+  ['earTop','Positioning',A3(['High-set','Quick learner with sharp intelligence; early opportunities.'],['Normal position','Balanced development.'],['Low-set','Patient, mature and steady; success grows with age.'])]]},
+ {id:'zones',n:'Three facial zones',sel:null,asp:[
+  ['upper','Upper zone – hairline to eyebrows',A3(['Strong','Intellect, planning and learning lead; early life (ages ~15–30) traditionally favoured.'],['Balanced','Normal intellectual development and early life.'],['Short','Learning through experience; early life required self-effort.'])],
+  ['middle','Middle zone – eyebrows to nose base',A3(['Strong','Willpower, ambition and social drive; mid-life (31–50) is the peak period for career and status.'],['Balanced','Steady mid-life progress.'],['Short','Ambition expressed quietly; success through cooperation and support.'])],
+  ['lower','Lower zone – nose base to chin',A3(['Strong','Practicality, endurance and material security; later life (51+) is stable and well-supported.'],['Balanced','Steady later life.'],['Short','Later life needs planning – focus on savings, health and family support.'])]]}];
+function featureCards(r){const a=r.faceAI&&r.faceAI.adv,raw=a&&a.raw,REF=AI.REF;
+ const zOf=k=>{if(k==='foreSize'){const u=zOf('upper'),w=zOf('foreheadToCheek');return u==null?w:w==null?u:(u+w)/2}
+  if(!raw||raw[k]==null||!REF[k])return null;if(k==='upper'&&!a.zones.hairlineFound)return null;return (raw[k]-REF[k][0])/REF[k][1]};
+ return FD.map((f,i)=>{const F=f.sel&&FACE.find(x=>x.id===f.sel),si=F?r.face[f.sel]:null,tg=F&&r.ai&&r.ai.face?r.ai.face[f.sel]:null;
+  const head=F&&si!=null?`<p class="fres"><span>Result</span><b>${esc(F.opts[si].l)}</b>${tg==null?'':tg==='edit'?' <em>verified</em>':` <em>AI ${tg}%</em>`}<br>${esc(f.long?f.long[si]:F.opts[si].t)}</p>`:F?'<p class="fres"><span>Result</span>Not set</p>':'';
+  let rows='';
+  if(f.id==='ears'&&a&&!a.earsVisible)rows='<tr><td colspan="3">Ears are not visible in this photo (hair or head turned). Observe directly and set the result above.</td></tr>';
+  else rows=f.asp.map(([k,lab,t])=>{const z=zOf(k);if(z==null)return `<tr><td>${lab}</td><td colspan="2" class="mu">${raw?'Not measurable in this photo':'Measured automatically when a face photo is analysed'}</td></tr>`;
+   const L=z>=0.7?'hi':z<=-0.7?'lo':'avg',[ob,me]=t[L];return `<tr><td>${lab}</td><td><b>${ob}</b><i class="lv ${L}">${L==='hi'?'above average':L==='lo'?'below average':'average'}</i></td><td>${me}</td></tr>`}).join('');
+  const extra=f.id==='zones'&&a?zbar(a.zones)+`<p class="fsum">${esc(a.zoneDom[1])} – ${esc(a.zoneDom[2])}</p>`:f.id==='lips'&&a&&a.smiling?'<p class="mu">Photo shows a smile – confirm lip readings visually.</p>':'';
+  return `<div class="fcard"><h4>${i+1}. ${f.n}</h4>${head}<table><thead><tr><th>Aspect</th><th>Observation</th><th>Traditional interpretation</th></tr></thead><tbody>${rows}</tbody></table>${extra}</div>`}).join('')}
+function palmCards(r){const out=[];PALM.forEach(f=>{const i=r.palm[f.id];if(i!=null){const a=r.ai&&r.ai.palm?r.ai.palm[f.id]:null;out.push([f.label,f.opts[i].l+(a==null?'':a==='edit'?' · verified':' · AI '+a+'%'),f.opts[i].t])}});
+ MOUNTS.forEach(m=>{const v=r.mounts[m.id];if(v)out.push(['Mount of '+m.label.split(' (')[0],{dev:'Well developed',flat:'Flat',over:'Over-developed'}[v],m[{dev:'d',flat:'f',over:'x'}[v]]])});
+ MARKS.filter(([id])=>r.marks.includes(id)).forEach(([,l,t])=>out.push(['Special mark',l,t]));
+ return out.length?`<table class="ptab"><thead><tr><th>Feature</th><th>Observation</th><th>Traditional interpretation</th></tr></thead><tbody>${out.map(([a1,b,c])=>`<tr><td>${esc(a1)}</td><td><b>${esc(b)}</b></td><td>${esc(c)}</td></tr>`).join('')}</tbody></table>`:'<p class="mu">No palm features recorded.</p>'}
 async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.settings,c=r.client;
  const [pl,pr,fm]=await Promise.all([composite(r.palmL),composite(r.palmR),faceMapImg()]);
  const imgs=[[r.faceImg,'Face'],[pl,'Left palm'],[pr,'Right palm']].filter(x=>x[0]);
@@ -776,15 +860,13 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
  <div style="text-align:right;font-size:14px"><b>${esc(s.name||'Practitioner name')}</b><br>${esc(s.title)}${s.phone?'<br>'+esc(s.phone):''}${s.email?'<br>'+esc(s.email):''}${s.addr?'<br>'+esc(s.addr):''}</div></div>
  <div class="meta">${[['Client',c.name],['Gender',c.gender],['Date of birth',c.dob?fmtD(c.dob)+' ('+age(c.dob)+' yrs)':''],['Phone',c.phone],['City',c.city],['Dominant hand',c.hand],['Purpose',c.purpose]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}:</span> ${esc(v)}</div>`).join('')}</div>
  ${imgs.length?`<div class="imgs">${imgs.map(([src,t])=>`<figure><img src="${src}" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div>`:''}
- ${n?`<h3>Summary</h3><p>${esc(c.name||'The client')} shows the strongest indications of <b>${A.top.map(x=>TN[x[0]].toLowerCase()).join(', ')||'balanced qualities'}</b>. ${A.top[0]?STR[A.top[0][0]]:''}</p>
- <h3>Trait profile</h3><div class="bars">${Object.entries(A.score).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v*10)}%"></i></div><b>${v.toFixed(1)}/10</b></div>`).join('')}</div>${A.faceBased?'<p style="font-size:12px;color:#7a6e62">Scores combine 30 measured facial proportions (compared with reference norms; 5 = average) with the palm findings.</p>':''}
- ${Object.entries(A.sec).filter(x=>x[1].length).map(([k,L])=>`<h3>${SEC[k]}</h3><ul>${L.map(([a,b,t])=>`<li><b>${esc(a)} (${esc(b)}):</b> ${esc(t)}</li>`).join('')}</ul>`).join('')}
- ${A.marks.length?`<h3>Special marks</h3><ul>${A.marks.map(([,l,t])=>`<li><b>${l}:</b> ${t}</li>`).join('')}</ul>`:''}
+ <h3 class="part">Face reading – feature by feature</h3>${r.faceImg||Object.keys(r.face).length?`<div class="fgrid">${featureCards(r)}</div>`:'<p class="mu">No face reading recorded.</p>'}
  ${advRep(r,fm)}
- ${aiSec(r)}
+ <h3 class="part">Palm reading – feature by feature</h3>${palmCards(r)}
+ ${n?`<h3 class="part">Overall profile</h3><p>${esc(c.name||'The client')} shows the strongest indications of <b>${A.top.map(x=>TN[x[0]].toLowerCase()).join(', ')||'balanced qualities'}</b>. ${A.top[0]?STR[A.top[0][0]]:''}</p>
+ <h3>Trait profile</h3><div class="bars">${Object.entries(A.score).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v*10)}%"></i></div><b>${v.toFixed(1)}/10</b></div>`).join('')}</div>${A.faceBased?'<p style="font-size:12px;color:#7a6e62">Scores combine all measured facial features (5 = average) with the palm findings.</p>':''}
  <h3>Key strengths</h3><ul>${A.top.map(([k])=>`<li><b>${TN[k]}:</b> ${STR[k]}</li>`).join('')}</ul>
- <h3>Areas to develop</h3><ul>${A.low.map(([k])=>`<li><b>${TN[k]}:</b> ${GROW[k]}</li>`).join('')}</ul>`
- :'<p style="margin-top:20px"><i>Select face and palm features in steps 2 and 3 to build the report.</i></p>'}
+ <h3>Areas to develop</h3><ul>${A.low.map(([k])=>`<li><b>${TN[k]}:</b> ${GROW[k]}</li>`).join('')}</ul>`:''}
  <div id="rn"></div>
  <div class="sig"><div>Practitioner signature</div><div>Client signature</div></div>
  <div class="disc">This report is based on traditional face reading (Samudrika Shastra / physiognomy) and palmistry. It is offered for self-reflection and guidance only and is not medical, psychological, legal or financial advice.</div></div>`;
