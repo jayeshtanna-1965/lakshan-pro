@@ -87,6 +87,13 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .b{font-style:normal;font-size:11px;font-weight:600;background:#1f4a42;color:#a8f0de;border-radius:6px;padding:2px 7px;margin-left:4px;white-space:nowrap}.b.e{background:#4a3520;color:#ffd2a8}
 .st{font-size:13px;margin:8px 0 0;min-height:1.2em;color:var(--mut)}.st.busy{color:var(--acc)}.st.busy::before{content:'';display:inline-block;width:10px;height:10px;border:2px solid var(--acc);border-right-color:transparent;border-radius:50%;margin-right:8px;animation:sp 1s linear infinite;vertical-align:-1px}.st.ok{color:var(--acc2)}.st.warn{color:#e6b35a}.st.err{color:var(--bad)}@keyframes sp{to{transform:rotate(360deg)}}
 .rep table td{font-size:13px;padding:4px 6px;border-bottom:1px solid #e3d8c9}
+.kps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}.kp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-family:Marcellus,serif;font-weight:400;font-size:24px;color:var(--acc)}.kp small{display:block;font-size:12px;color:var(--mut)}
+.iss{margin:0 0 10px;padding-left:18px;font-size:13px;color:#e6b35a}h4{font-size:14px;margin:14px 0 6px;font-weight:600}
+.zbar{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:600}.zbar i{display:grid;place-items:center;font-style:normal;color:#1a0f08;min-width:0;white-space:nowrap;overflow:hidden}.zbar i:nth-child(1){background:#f0b98d}.zbar i:nth-child(2){background:#d9925f}.zbar i:nth-child(3){background:#b46c3e;color:#fff}
+.pal{columns:2;column-gap:18px;padding-left:22px;margin:0;font-size:13px}.pal li{break-inside:avoid;margin:3px 0}.pal em{font-style:normal;color:var(--acc2)}
+.tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
+.advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
+@media(max-width:600px){.advg{grid-template-columns:1fr}.pal{columns:1}}
 .kb h3{color:var(--acc);margin-top:18px}.kb dl{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:6px 16px;margin:0}.kb dt{font-weight:600}.kb dd{margin:0;color:var(--mut);font-size:15px}
 @media(max-width:600px){.kb dl{grid-template-columns:1fr}.kb dd{margin-bottom:8px}}
 </style>
@@ -247,7 +254,121 @@ function faceFeatures(lm,W,H){
 
 async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=await run(f,img);
  const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
- return faceFeatures(lm,img.naturalWidth,img.naturalHeight)})}
+ const out=faceFeatures(lm,img.naturalWidth,img.naturalHeight);out.adv=faceAdvanced(lm,img);return out})}
+
+/* ---------------- Advanced physiognomy (Samudrika Shastra + Chinese Mian Xiang) ---------------- */
+const PALACES=[
+ {id:'life',n:'Life Palace (Ming Gong)',a:'Between the eyebrows',pt:[9]},
+ {id:'career',n:'Career Palace (Guan Lu)',a:'Centre of the forehead',pt:[151]},
+ {id:'parents',n:'Parents Palace (Fu Mu)',a:'Upper forehead corners',pt:[67,297]},
+ {id:'travel',n:'Travel Palace (Qian Yi)',a:'Forehead sides / temples',pt:[54,284]},
+ {id:'fortune',n:'Fortune Palace (Fu De)',a:'Above the eyebrow ends',pt:[103,332]},
+ {id:'siblings',n:'Siblings Palace (Xiong Di)',a:'Eyebrows',pt:[105,334]},
+ {id:'property',n:'Property Palace (Tian Zhai)',a:'Between eyebrow and eye',pt:[[159,105],[386,334]]},
+ {id:'spouse',n:'Spouse Palace (Fu Qi)',a:'Outer eye corners',pt:[[33,127],[263,356]]},
+ {id:'children',n:'Children Palace (Zi Nu)',a:'Under the eyes',pt:[230,450]},
+ {id:'health',n:'Health Palace (Ji E)',a:'Root of the nose',pt:[168]},
+ {id:'wealth',n:'Wealth Palace (Cai Bo)',a:'Nose tip and wings',pt:[4]},
+ {id:'friends',n:'Friends Palace (Nu Pu)',a:'Jaw corners',pt:[172,397]}];
+const ELEMENTS={
+ Wood:{t:'Tall, long face with a high forehead. Growth-oriented, principled and idealistic; a planner who keeps learning.',tr:'I2C1'},
+ Fire:{t:'Broad forehead tapering to a pointed chin. Passionate, quick, expressive and inspiring; thrives on recognition.',tr:'C2M1'},
+ Earth:{t:'Solid, broad lower face with a strong jaw. Steady, loyal, patient and practical; a dependable anchor for others.',tr:'P2E1'},
+ Metal:{t:'Square, well-defined bone structure. Decisive, disciplined and just; a natural organiser and leader.',tr:'L2P1'},
+ Water:{t:'Round, soft contours and full cheeks. Adaptable, intuitive, diplomatic and resourceful.',tr:'S1E1M1'}};
+function faceAdvanced(lm,img){
+ const W=img.naturalWidth,H=img.naturalHeight;
+ const P0=i=>[lm[i].x*W,lm[i].y*H],Z=i=>lm[i].z*W;
+ // roll correction: rotate about face centre so the eye line is horizontal
+ const eR=[(P0(33)[0]+P0(133)[0])/2,(P0(33)[1]+P0(133)[1])/2],eL=[(P0(263)[0]+P0(362)[0])/2,(P0(263)[1]+P0(362)[1])/2];
+ const roll=Math.atan2(eL[1]-eR[1],eL[0]-eR[0]);const c=Math.cos(-roll),s=Math.sin(-roll),o=P0(168);
+ const P=i=>{const [x,y]=P0(i);const dx=x-o[0],dy=y-o[1];return[o[0]+dx*c-dy*s,o[1]+dx*s+dy*c]};
+ const d=(a,b)=>{const p=P(a),q=P(b);return Math.hypot(p[0]-q[0],p[1]-q[1])};
+ const CW=d(234,454),eyeW=(d(33,133)+d(263,362))/2,ICD=d(133,362),mouthW=d(61,291);
+ // pitch (head nod) from depth of forehead vs chin, yaw from nose offset
+ const pitch=Math.atan2(Z(152)-Z(10),P(152)[1]-P(10)[1])*180/Math.PI-12; // mesh baseline ~12° for a level head
+ const yaw=(d(1,234)-d(1,454))/CW;
+ // --- hairline search: walk up from landmark 10 until the colour leaves forehead skin
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0);
+ const px=cx.getImageData(0,0,W,H).data;const at=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return null;const k=(y*W+x)*4;return[px[k],px[k+1],px[k+2]]};
+ const avg=(x,y,r)=>{let a=[0,0,0],n=0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const v=at(x+i,y+j);if(v){a[0]+=v[0];a[1]+=v[1];a[2]+=v[2];n++}}return n?a.map(v=>v/n):null};
+ const FLm=Math.hypot(P0(152)[0]-P0(10)[0],P0(152)[1]-P0(10)[1]);const up=[(P0(10)[0]-P0(152)[0])/FLm,(P0(10)[1]-P0(152)[1])/FLm];
+ const skin=avg(...P0(151),Math.max(2,Math.round(FLm*0.015)));let hair=null,hairFound=false,run=0;
+ for(let t=0;t<FLm*0.5;t++){const x=P0(10)[0]+up[0]*t,y=P0(10)[1]+up[1]*t;const v=avg(x,y,2);if(!v){hair=[x,y];break}
+  const dist=Math.hypot(v[0]-skin[0],v[1]-skin[1],v[2]-skin[2]);if(dist>42){if(++run>=4){hair=[x-up[0]*3,y-up[1]*3];hairFound=true;break}}else run=0}
+ const browY=(P(105)[1]+P(334)[1])/2;const noseY=P(2)[1],chinY=P(152)[1];let hairY;
+ if(hairFound){const [x,y]=hair;const dx=x-o[0],dy=y-o[1];hairY=o[1]+dx*s+dy*c}else hairY=browY-(noseY-browY); // fallback: assume balanced
+ const z1=browY-hairY,z2=noseY-browY,z3=chinY-noseY,zt=z1+z2+z3;
+ const zones={upper:z1/zt,middle:z2/zt,lower:z3/zt,hairlineFound:hairFound};
+ const dom=Object.entries({upper:zones.upper,middle:zones.middle,lower:zones.lower}).sort((a,b)=>b[1]-a[1])[0];
+ const ZT={upper:['Upper zone (intellect, early life, ages ~15–30)','Thinking, planning and learning lead the personality; early-life opportunities and education weigh strongly.','I2'],
+  middle:['Middle zone (willpower, mid-life, ages ~31–50)','Drive, ambition and social skill lead; mid-life is traditionally the peak period for career and status.','L2'],
+  lower:['Lower zone (practical life, later years, 51+)','Practical, enduring and grounded; later life is traditionally stable and well-supported.','P1V1']};
+ const balanced=Math.max(zones.upper,zones.middle,zones.lower)-Math.min(zones.upper,zones.middle,zones.lower)<0.06;
+ // --- symmetry: reflect left points over the midline, compare with right
+ const mid=[10,151,9,168,6,197,195,5,4,1,2,0,13,14,17,200,152].map(P);const mx=mid.reduce((a,p)=>a+p[0],0)/mid.length,my=mid.reduce((a,p)=>a+p[1],0)/mid.length;
+ let sxx=0,sxy=0;mid.forEach(p=>{sxx+=(p[1]-my)**2;sxy+=(p[1]-my)*(p[0]-mx)});const slope=sxy/(sxx||1); // x = mx + slope*(y-my)
+ const nx=1/Math.hypot(1,slope),ny=-slope*nx; // unit normal to the midline
+ const refl=p=>{const dd=(p[0]-mx)*nx+(p[1]-my)*ny;return[p[0]-2*dd*nx,p[1]-2*dd*ny]};
+ const pairs=[[33,263],[133,362],[159,386],[145,374],[70,300],[105,334],[107,336],[61,291],[234,454],[172,397],[58,288],[93,323],[50,280],[129,358],[64,294],[148,377],[54,284],[67,297]];
+ const FL=d(10,152);let asym=0;pairs.forEach(([a,b])=>{const r=refl(P(a)),q=P(b);asym+=Math.hypot(r[0]-q[0],r[1]-q[1])/FL});asym/=pairs.length;
+ const turned=Math.abs((d(1,234)-d(1,454))/CW)>0.15;const symmetry=turned?null:Math.round(Math.max(0,Math.min(100,100-asym*900)));
+ // --- fine measurements
+ const tiltEye=(inner,outer)=>{const a=P(inner),b=P(outer);return Math.atan2(a[1]-b[1],Math.abs(a[0]-b[0]))*180/Math.PI};
+ const canthal=(tiltEye(133,33)+tiltEye(362,263))/2;
+ const lipC=(P(13)[1]+P(14)[1])/2,corner=(P(61)[1]+P(291)[1])/2,mouthTilt=(lipC-corner)/mouthW,mouthOpen=d(13,14)/mouthW;
+ const smiling=mouthTilt>0.09||mouthOpen>0.08;
+ const pathLen=a=>a.slice(1).reduce((t,p,i)=>t+d(a[i],p),0);
+ const browLen=(pathLen([70,63,105,66,107])+pathLen([300,293,334,296,336]))/2/eyeW;
+ const browGap=d(107,336)/eyeW,browEye=((P(159)[1]-P(105)[1])+(P(386)[1]-P(334)[1]))/2/eyeW;
+ const bridge=((Z(133)+Z(362))/2-Z(168))/eyeW;
+ const philtrum=d(2,0)/(z3||1),chinLen=d(17,152)/(z3||1),fiveEyes=CW/eyeW;
+ const upperLip=d(0,13),lowerLip=d(14,17),lipRatio=lowerLip/Math.max(upperLip,1);
+ const jaw=d(172,397)/CW,fore=d(54,284)/CW,chin=d(148,377)/d(172,397),faceLen=(chinY-hairY)/CW;
+ // --- harmony vs classical reference proportions
+ const comp=[['Three zones balance',1-Math.min(1,(Math.max(zones.upper,zones.middle,zones.lower)-Math.min(zones.upper,zones.middle,zones.lower))/0.25)],
+  ['Five-eyes width rule',1-Math.min(1,Math.abs(fiveEyes-5)/1.5)],];if(symmetry!=null)comp.push(['Left–right symmetry',symmetry/100]);
+ if(hairFound)comp.push(['Face length ÷ width (classical ≈ 1.5)',1-Math.min(1,Math.abs(faceLen-1.5)/0.5)]);
+ if(!smiling)comp.push(['Lip proportion (lower ÷ upper ≈ 1.6)',1-Math.min(1,Math.abs(lipRatio-1.6)/1.2)]);
+ const harmony=Math.round(comp.reduce((a,x)=>a+x[1],0)/comp.length*100);
+ // --- Five Elements scoring
+ const fr=d(10,152)/CW;const el={Wood:(fr-1.2)*4+(zones.upper-0.33)*6,Fire:(fore-jaw)*6+(0.24-chin)*6,Earth:(jaw-fore)*6+(zones.lower-0.33)*6+(jaw-0.8)*3,Metal:(jaw-0.82)*8+(1.32-fr)*2,Water:(1.25-fr)*5+(0.86-jaw)*2};
+ const elRank=Object.entries(el).sort((a,b)=>b[1]-a[1]);
+ // --- 12 palaces readings
+ const R=(lvl,text)=>({lvl,text});
+ const pal={
+  life:browGap>1.15?R('Broad','Open-minded, tolerant and optimistic; recovers quickly from setbacks.'):browGap<0.85?R('Narrow','Focused and detail-minded; may hold on to worries – benefits from relaxation.'):R('Balanced','Steady outlook; balances caution with optimism.'),
+  career:zones.upper>0.36?R('Prominent','Strong forehead – good career potential through knowledge, planning and reputation.'):zones.upper<0.30?R('Modest','Career grows through effort and experience more than early advantage.'):R('Balanced','Even career path with steady progress.'),
+  parents:hairFound&&zones.upper>0.34?R('Strong','Traditionally indicates good support and blessings from parents and elders.'):R('Moderate','Independent path; self-reliance shapes early life.'),
+  travel:fore>0.86?R('Wide','Broad temples – openness to travel, relocation and new environments.'):R('Moderate','Prefers familiar ground; travel is purposeful rather than restless.'),
+  fortune:browEye>0.62?R('Open','Generous space above the eyes – contentment and good fortune in later life.'):R('Compact','Fortune builds through own effort and discipline.'),
+  siblings:browLen>1.75?R('Long brows','Eyebrows longer than the eyes – strong support from siblings and friends.'):browLen<1.35?R('Short brows','Independent; relies more on self than on siblings.'):R('Balanced','Good, even relationships with siblings and peers.'),
+  property:browEye>0.72?R('Wide','Wide eyelid space – generous nature, traditionally linked with property and assets.'):browEye<0.50?R('Narrow','Quick and intense; property is gained through persistence.'):R('Balanced','Stable home life and steady asset building.'),
+  spouse:canthal>6?R('Upturned eye tails','Charming, optimistic and attractive to partners; lively marriage.'):canthal<1?R('Downturned eye tails','Compassionate and devoted partner; can be self-sacrificing.'):R('Level','Balanced, sincere approach to partnership.'),
+  children:R('Visual check','Fullness and colour under the eyes are read by eye – not measured from a photo.'),
+  health:bridge>0.72?R('High bridge','Well-defined nose root – traditionally strong vitality and resilience.'):bridge<0.45?R('Low bridge','Conserve energy; regular rest and routine are supportive.'):R('Medium','Normal vitality; maintain balance.'),
+  wealth:d(64,294)/ICD>1.25?R('Broad wings','Full nose wings – good capacity to earn and hold wealth.'):d(64,294)/ICD<1.05?R('Slim','Careful spender; wealth through planning rather than risk.'):R('Balanced','Steady income and sensible money habits.'),
+  friends:jaw>0.86?R('Strong jaw','Loyal team and dependable friends; good at managing people.'):R('Soft jaw','Prefers a small circle; works best with trusted partners.')};
+ // --- photo quality
+ const xs=lm.map(p=>p.x*W),ys=lm.map(p=>p.y*H);const bx=Math.max(0,Math.min(...xs)),by=Math.max(0,Math.min(...ys)),bw=Math.min(W,Math.max(...xs))-bx,bh=Math.min(H,Math.max(...ys))-by;
+ const S=160,qc=document.createElement('canvas');qc.width=S;qc.height=S;const qx=qc.getContext('2d',{willReadFrequently:true});qx.drawImage(img,bx,by,bw,bh,0,0,S,S);
+ const q=qx.getImageData(0,0,S,S).data,g=new Float32Array(S*S);let lum=0;for(let i=0;i<S*S;i++){g[i]=0.3*q[i*4]+0.59*q[i*4+1]+0.11*q[i*4+2];lum+=g[i]}lum/=S*S;
+ let lv=0,lm2=0,n=0;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){const v=4*g[y*S+x]-g[y*S+x-1]-g[y*S+x+1]-g[(y-1)*S+x]-g[(y+1)*S+x];lv+=v*v;lm2+=v;n++}const sharp=lv/n-(lm2/n)**2;
+ const issues=[];const rollDeg=roll*180/Math.PI;
+ if(bh/H<0.22)issues.push('Face is small in the frame – move closer.');
+ if(lum<70)issues.push('Photo is dark – use brighter light.');else if(lum>205)issues.push('Photo is over-exposed.');
+ if(sharp<40)issues.push('Photo looks blurred – hold steady or use a sharper image.');
+ if(Math.abs(yaw)>0.15)issues.push('Head is turned to one side.');if(Math.abs(rollDeg)>8)issues.push('Head is tilted (corrected automatically).');
+ if(Math.abs(pitch)>18)issues.push('Head is tilted up or down.');if(smiling)issues.push('Smiling or open mouth – a neutral expression gives more accurate mouth readings.');
+ if(!hairFound)issues.push('Hairline not visible – upper zone estimated.');if(turned)issues.push('Symmetry skipped because the head is turned.');
+ const quality=Math.max(0,100-issues.length*12-(Math.abs(yaw)>0.25?15:0));
+ return{pose:{roll:+rollDeg.toFixed(1),yaw:+yaw.toFixed(2),pitch:+pitch.toFixed(1)},quality,issues,smiling,
+  zones,zoneDom:balanced?['balanced','Balanced three zones','Intellect, drive and practicality are evenly matched – a well-rounded, stable life pattern.','I1L1P1']:[dom[0],...ZT[dom[0]]],
+  guides:{hair:hairFound?[hair[0]/W,hair[1]/H]:null,hairEst:(()=>{const [x,y]=P0(10);const k=(browY-hairY)/(browY-P(10)[1]||1);const b=[(P0(105)[0]+P0(334)[0])/2,(P0(105)[1]+P0(334)[1])/2];return[(b[0]+(x-b[0])*k)/W,(b[1]+(y-b[1])*k)/H]})(),brow:[(P0(105)[0]+P0(334)[0])/2/W,(P0(105)[1]+P0(334)[1])/2/H],nose:[P0(2)[0]/W,P0(2)[1]/H],chin:[P0(152)[0]/W,P0(152)[1]/H],roll:roll},
+  symmetry,harmony,harmonyParts:comp.map(([k,v])=>[k,Math.round(v*100)]),
+  element:[elRank[0][0],elRank[1][0]],
+  fine:{canthal:+canthal.toFixed(1),browLen:+browLen.toFixed(2),browGap:+browGap.toFixed(2),browEye:+browEye.toFixed(2),bridge:+bridge.toFixed(2),philtrum:+philtrum.toFixed(2),chinLen:+chinLen.toFixed(2),fiveEyes:+fiveEyes.toFixed(2),lipRatio:+lipRatio.toFixed(2),mouthTilt:+mouthTilt.toFixed(2),faceLen:+faceLen.toFixed(2)},
+  palaces:pal,midline:{mx:mx/W,my:my/H,slope}}}
 
 /* ---------------- PALM ---------------- */
 function boxMean(src,W,H,r){const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=src[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
@@ -341,7 +462,7 @@ function palmFeatures(lm,img){
 async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=await run(h,img);
  const lm=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
  return palmFeatures(lm,img)})}
-return{analyseFace,analysePalm}})();
+return{analyseFace,analysePalm,PALACES,ELEMENTS}})();
 
 /* ---------------- Storage ---------------- */
 let S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};
@@ -426,7 +547,7 @@ function applyAI(key,sel){clearAI(key);Object.entries(sel||{}).forEach(([k,[i,c]
 function paneFeat(pid,LIST,key){const P=$(pid),isPalm=key==='palm';
  P.innerHTML=`<h2>${isPalm?'Palm reading':'Face reading'}</h2>
  <p class="note">${isPalm?`Upload a close-up of each open palm (fingers spread, even light, palm filling the frame). The AI finds the hand, measures its shape and traces the heart, head, life, fate and sun lines on the photo. The dominant hand (${esc(cur.client.hand)}) drives the reading. Add or correct marks with the colour pens.`:`Upload a straight, front-facing photo. The AI maps 478 facial points, measures the proportions and selects the features below.`} Review each <b>AI</b> result and change it if needed.</p>
- <div class="two" style="margin-bottom:18px">${isPalm?['L','R'].map(s=>padHTML('palm'+s,(s==='L'?'Left':'Right')+' palm')).join(''):padHTML('face','Face photo')+`<div><h3>Photo tips</h3><ul class="note" style="font-size:14px"><li>Face the camera straight; neutral expression, mouth closed.</li><li>Even front light; hair away from forehead; remove glasses if possible.</li><li>Ears cannot be judged reliably from a front photo – set them manually.</li><li>Turn on AI points to see what was measured.</li></ul><h3>Measurements</h3><div id="faceMx" class="note">Appear after a photo is analysed.</div></div>`}</div>
+ <div class="two" style="margin-bottom:18px">${isPalm?['L','R'].map(s=>padHTML('palm'+s,(s==='L'?'Left':'Right')+' palm')).join(''):padHTML('face','Face photo')+`<div><h3>Advanced analysis</h3><div id="faceAdv"></div><details class="tips"><summary>Photo tips for best accuracy</summary><ul class="note" style="font-size:14px"><li>Face the camera straight; neutral expression, mouth closed.</li><li>Even front light; hairline visible (no cap or fringe); remove glasses if possible.</li><li>Fill about half the frame with the face; keep the photo sharp.</li><li>Ears cannot be judged from a front photo – set them manually.</li></ul></details><h3>Proportions</h3><div id="faceMx" class="note">Appear after a photo is analysed.</div></div>`}</div>
  <div class="feat">${LIST.map(f=>`<div class="f"><label for="${key}_${f.id}">${f.label} <span id="${key}_${f.id}_b">${badge(key,f.id)}</span></label>${optSel(key+'_'+f.id,f,cur[key][f.id])}<p id="${key}_${f.id}_t"></p></div>`).join('')}</div>
  ${isPalm?`<p class="note" style="margin-top:14px">Not readable from a photo: mounts (fleshiness), thumb flexibility, relationship lines and small marks. Set these by touch and close inspection.</p><div id="palmMx" class="note"></div>
  <h3 style="margin-top:22px">Mounts</h3><div class="feat">${MOUNTS.map(m=>`<div class="f"><label for="m_${m.id}">${m.label}</label><select id="m_${m.id}">${[['','— Not observed —'],['dev','Well developed'],['flat','Flat'],['over','Over-developed']].map(([v,l])=>`<option value="${v}" ${(cur.mounts[m.id]||'')===v?'selected':''}>${l}</option>`).join('')}</select><p id="m_${m.id}_t"></p></div>`).join('')}</div>
@@ -436,22 +557,44 @@ function paneFeat(pid,LIST,key){const P=$(pid),isPalm=key==='palm';
  P.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT'&&t.type!=='checkbox')return;
   const fid=t.id.startsWith(key+'_')?t.id.slice(key.length+1):null;if(fid&&cur.ai[key][fid]!=null){cur.ai[key][fid]='edit';$(t.id+'_b').innerHTML=badge(key,fid)}upd()});upd();
  if(isPalm){setupPad('palmL',cur.palmL,'L');setupPad('palmR',cur.palmR,'R');showPalmMx()}else{setupPad('face',null);showFaceMx()}}
-function showFaceMx(){const el=$('faceMx');if(el&&cur.faceAI)el.innerHTML=mxTable('face',cur.faceAI.m)}
+function showFaceMx(){const el=$('faceMx');if(el&&cur.faceAI)el.innerHTML=mxTable('face',cur.faceAI.m);const a=$('faceAdv');if(a)a.innerHTML=advPanel()}
+function advPanel(){const a=cur.faceAI&&cur.faceAI.adv;if(!a)return '<p class="note">Upload a face photo: the software measures the three zones, symmetry, classical proportions, Five Elements type and the 12 palaces.</p>';
+ const k=(l,v,sub)=>`<div class="kp"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`,z=a.zones;
+ return `<div class="kps">${k('Photo quality',a.quality+'/100')}${k('Symmetry',a.symmetry==null?'n/a':a.symmetry+'/100')}${k('Harmony',a.harmony+'/100','vs classical proportions')}${k('Element',a.element[0],'secondary '+a.element[1])}</div>
+ ${a.issues.length?`<ul class="iss">${a.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}
+ <h4>Three zones (San Ting)</h4>${zbar(z)}<p class="note">${esc(a.zoneDom[1])} – ${esc(a.zoneDom[2])}</p>
+ <h4>12 palaces – turn on Face map to see the numbers</h4><ol class="pal">${AI.PALACES.map(p=>`<li><b>${p.n.split(' (')[0]}</b> <em>${esc(a.palaces[p.id].lvl)}</em></li>`).join('')}</ol>`}
+function zbar(z){return `<div class="zbar">${[['upper','Upper'],['middle','Middle'],['lower','Lower']].map(([k,l])=>`<i style="flex:${z[k]}"><span>${l} ${Math.round(z[k]*100)}%</span></i>`).join('')}</div>`}
+const SYMP=[[33,263],[133,362],[70,300],[107,336],[61,291],[234,454],[172,397],[129,358],[148,377],[54,284]];
+function faceOverlay(x,W,H,o){const A=cur.faceAI,L=A&&A.lm,a=A&&A.adv,lw=Math.max(2,W/320),fs=Math.max(12,Math.round(W/34));
+ x.setLineDash([]);x.font=`600 ${fs}px Inter,sans-serif`;x.textAlign='left';
+ const label=(t,px,py,col)=>{const w=x.measureText(t).width+12;x.fillStyle='rgba(10,20,19,.8)';x.fillRect(px,py-fs,w,fs+9);x.fillStyle=col;x.fillText(t,px+6,py+1)};
+ if(o.zones){if(a&&a.guides){const g=a.guides,dx=Math.cos(g.roll)*W*1.5,dy=Math.sin(g.roll)*W*1.5,top=g.hair||g.hairEst;
+   [top,g.brow,g.nose,g.chin].forEach(p=>{x.strokeStyle='#d9925f';x.lineWidth=lw;x.setLineDash([12,9]);x.beginPath();x.moveTo(p[0]*W-dx,p[1]*H-dy);x.lineTo(p[0]*W+dx,p[1]*H+dy);x.stroke()});x.setLineDash([]);
+   [[top,g.brow,'Upper '+Math.round(a.zones.upper*100)+'%'],[g.brow,g.nose,'Middle '+Math.round(a.zones.middle*100)+'%'],[g.nose,g.chin,'Lower '+Math.round(a.zones.lower*100)+'%']].forEach(([p,q,t])=>label(t,8,(p[1]+q[1])/2*H+fs/2,'#f3c9a6'))}
+  else{x.strokeStyle='#d9925f';x.lineWidth=lw;x.setLineDash([12,10]);[[.36,'Upper: intellect'],[.62,'Middle: will & ambition']].forEach(([f,t])=>{x.beginPath();x.moveTo(0,H*f);x.lineTo(W,H*f);x.stroke();label(t,8,H*f-6,'#f3c9a6')});x.setLineDash([]);label('Lower: practical life',8,H-12,'#f3c9a6')}}
+ if(o.sym&&L){const p=L[10],q=L[152],ex=(q[0]-p[0])*0.6,ey=(q[1]-p[1])*0.6;x.strokeStyle='#5fb8a3';x.lineWidth=lw;x.beginPath();x.moveTo((p[0]-ex)*W,(p[1]-ey)*H);x.lineTo((q[0]+ex)*W,(q[1]+ey)*H);x.stroke();
+  x.strokeStyle='rgba(95,184,163,.75)';x.lineWidth=Math.max(1,lw/2);SYMP.forEach(([i,j])=>{x.beginPath();x.moveTo(L[i][0]*W,L[i][1]*H);x.lineTo(L[j][0]*W,L[j][1]*H);x.stroke();[i,j].forEach(k=>{x.fillStyle='#5fb8a3';x.beginPath();x.arc(L[k][0]*W,L[k][1]*H,lw*1.3,0,7);x.fill()})})}
+ if(o.map&&L){x.textAlign='center';AI.PALACES.forEach((p,n)=>p.pt.forEach(pt=>{const q=Array.isArray(pt)?[(L[pt[0]][0]+L[pt[1]][0])/2,(L[pt[0]][1]+L[pt[1]][1])/2]:L[pt],r=fs*0.78;
+   x.fillStyle='rgba(217,146,95,.95)';x.beginPath();x.arc(q[0]*W,q[1]*H,r,0,7);x.fill();x.strokeStyle='#1a0f08';x.lineWidth=1;x.stroke();x.fillStyle='#1a0f08';x.fillText(n+1,q[0]*W,q[1]*H+fs*0.36)}));x.textAlign='left'}
+ if(o.pts&&L){x.fillStyle='#5fb8a3';const r=Math.max(1,W/400);L.forEach(([a1,b1])=>x.fillRect(a1*W-r/2,b1*H-r/2,r,r));
+  x.lineWidth=lw;[[10,152,'#d9925f'],[234,454,'#d9925f'],[172,397,'#ef4444'],[54,284,'#3b82f6'],[61,291,'#ec4899']].forEach(([p,q,c])=>{if(!L[p]||!L[q])return;x.strokeStyle=c;x.beginPath();x.moveTo(L[p][0]*W,L[p][1]*H);x.lineTo(L[q][0]*W,L[q][1]*H);x.stroke()})}}
+function faceMapImg(){return new Promise(res=>{if(!cur.faceImg||!cur.faceAI||!cur.faceAI.adv)return res(null);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);faceOverlay(x,im.width,im.height,{zones:1,map:1});res(c.toDataURL('image/jpeg',.85))};im.src=cur.faceImg})}
 function showPalmMx(){const el=$('palmMx');if(!el)return;const d=cur.client.hand==='Left'?'L':'R';const p=cur.palmAI[d]||cur.palmAI[d==='L'?'R':'L'];el.innerHTML=p?`<h3 style="margin-top:10px">Hand measurements (${cur.palmAI[d]?'dominant':'other'} hand)</h3>`+mxTable('palm',p.m):''}
 
 function padHTML(id,title){return `<div><h3>${title}</h3><div class="pad" id="${id}_box"><div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div></div>
  <p class="st" id="${id}_st" role="status"></p>
  <div class="tools"><label class="btn p" style="display:inline-flex;align-items:center;margin:0">Upload photo<input type="file" accept="image/*" id="${id}_file" hidden></label>
  <button class="chip" id="${id}_ai">Re-run AI</button>
- ${id==='face'?`<button class="chip" id="face_pts">AI points</button><button class="chip" id="face_guide">Zone guide</button>`:`<button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
+ ${id==='face'?`<button class="chip" data-ov="zones">Three zones</button><button class="chip" data-ov="map">Face map</button><button class="chip" data-ov="sym">Symmetry</button><button class="chip" data-ov="pts">AI points</button>`:`<button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
  ${id==='face'?'':`<div class="tools" id="${id}_cols">${LINES.map(([n,c],i)=>`<button class="chip ${i?'':'on'}" data-c="${c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`}</div>`}
 
-let guide=false,showPts=false;
+const ov={zones:false,map:false,sym:false,pts:false};
 function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
 async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
- try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn};applyAI('face',r.sel);showFaceMx();
-  st('face',`${Object.keys(r.sel).length} features detected automatically. ${r.warn.join(' ')}`,r.warn.length?'warn':'ok');draw&&draw()}
+ try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();
+  st('face',`${Object.keys(r.sel).length} features detected, plus three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
 async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
  try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};draw&&draw();pickPalm();
@@ -466,10 +609,7 @@ function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1
  const draw=()=>{const src=get();if(!src){box.innerHTML='<div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div>';return}
   let cv=box.querySelector('canvas');if(!cv){box.innerHTML='';cv=document.createElement('canvas');box.appendChild(cv);bind(cv)}
   const render=()=>{cv.width=img.width;cv.height=img.height;const x=cv.getContext('2d');x.drawImage(img,0,0);const W=img.width,H=img.height;
-   if(id==='face'){if(guide){x.strokeStyle='#d9925f';x.lineWidth=Math.max(2,W/300);x.setLineDash([12,10]);x.font=`${Math.round(W/28)}px Inter`;x.fillStyle='#d9925f';
-    [[.36,'Upper: intellect'],[.62,'Middle: will & ambition']].forEach(([f,t])=>{x.beginPath();x.moveTo(0,H*f);x.lineTo(W,H*f);x.stroke();x.fillText(t,10,H*f-8)});x.fillText('Lower: practical life',10,H-14)}
-    if(showPts&&cur.faceAI){const L=cur.faceAI.lm;x.setLineDash([]);x.fillStyle='#5fb8a3';const r=Math.max(1,W/400);L.forEach(([a,b])=>{x.fillRect(a*W-r/2,b*H-r/2,r,r)});
-     x.lineWidth=Math.max(2,W/320);[[10,152,'#d9925f'],[234,454,'#d9925f'],[172,397,'#ef4444'],[54,284,'#3b82f6'],[61,291,'#ec4899']].forEach(([p,q,c])=>{if(!L[p]||!L[q])return;x.strokeStyle=c;x.beginPath();x.moveTo(L[p][0]*W,L[p][1]*H);x.lineTo(L[q][0]*W,L[q][1]*H);x.stroke()})}}
+   if(id==='face')faceOverlay(x,W,H,ov);
    else strokes(x,pd.strokes,W,H)};
   if(!img||img.src!==src){img=new Image();img.onload=render;img.src=src}else render()};
  const bind=cv=>{if(id==='face')return;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
@@ -479,8 +619,8 @@ function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1
  const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
  $(id+'_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();e.target.value='';analyse_()};
  $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
- $(id+'_del').onclick=()=>{if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent=''}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
- if(id==='face'){$('face_guide').onclick=e=>{guide=!guide;e.target.classList.toggle('on',guide);draw()};$('face_pts').onclick=e=>{showPts=!showPts;e.target.classList.toggle('on',showPts);draw()}}
+ $(id+'_del').onclick=()=>{if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
+ if(id==='face'){document.querySelectorAll('[data-ov]').forEach(b=>{b.classList.toggle('on',ov[b.dataset.ov]);b.onclick=()=>{ov[b.dataset.ov]=!ov[b.dataset.ov];b.classList.toggle('on',ov[b.dataset.ov]);draw()}})}
  else{$(id+'_undo').onclick=()=>{pd.strokes.pop();draw()};$(id+'_clr').onclick=()=>{pd.strokes=[];draw()};
   $(id+'_cols').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$(id+'_cols').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
  if(id==='face'&&cur.faceAI)st(id,'Analysed – review the AI selections below.','ok');if(id!=='face'&&cur.palmAI[side])st(id,'Analysed – AI lines shown on the photo.','ok');
@@ -494,16 +634,27 @@ function analyse(r){const sec={per:[],mind:[],emo:[],car:[],vit:[]},tr={L:0,I:0,
  const add=(s,lab,val,t,trs)=>{sec[s].push([lab,val,t]);Object.entries(trp(trs)).forEach(([k,v])=>tr[k]+=v)};
  const tag=(k,id)=>{const a=r.ai&&r.ai[k]&&r.ai[k][id];return a==null?'':a==='edit'?' · verified':' · AI '+a+'%'};
  FACE.forEach(f=>{const i=r.face[f.id];if(i!=null)add(f.sec,'Face – '+f.label,f.opts[i].l+tag('face',f.id),f.opts[i].t,f.opts[i].tr)});
+ const ad=r.faceAI&&r.faceAI.adv;if(ad){const E=AI.ELEMENTS[ad.element[0]];add('per','Face – Five Elements type',ad.element[0]+' (secondary '+ad.element[1]+') · AI',E.t,E.tr);add('per','Face – Three zones',ad.zoneDom[1]+' · AI',ad.zoneDom[2],ad.zoneDom[3])}
  PALM.forEach(f=>{const i=r.palm[f.id];if(i!=null)add(f.sec,'Palm – '+f.label,f.opts[i].l+tag('palm',f.id),f.opts[i].t,f.opts[i].tr)});
  MOUNTS.forEach(m=>{const v=r.mounts[m.id];if(!v)return;const lab={dev:'Well developed',flat:'Flat',over:'Over-developed'}[v];add(m.sec,'Mount of '+m.label.split(' (')[0],lab,m[{dev:'d',flat:'f',over:'x'}[v]],v==='dev'?m.tr+'2':v==='over'?m.tr+'1':'')});
  const marks=MARKS.filter(([id])=>r.marks.includes(id));
  const rank=Object.entries(tr).sort((a,b)=>b[1]-a[1]);const top=rank.filter(x=>x[1]>0).slice(0,3),low=rank.slice(-2).reverse();
  const max=Math.max(4,...Object.values(tr));return{sec,tr,marks,top,low,max}}
 
+function advRep(r,map){const a=r.faceAI&&r.faceAI.adv;if(!a)return '';const F=a.fine;
+ const rows=[['Eye tilt (outer corners vs inner)',F.canthal+'°',F.canthal>6?'Upturned':F.canthal<1?'Downturned':'Level'],['Eyebrow length ÷ eye width',F.browLen,''],['Gap between brows ÷ eye width',F.browGap,''],['Eyelid space (brow to eye) ÷ eye width',F.browEye,''],['Nose bridge depth',F.bridge,''],['Philtrum ÷ lower zone',F.philtrum,''],['Chin ÷ lower zone',F.chinLen,''],['Face width in eye-widths',F.fiveEyes,'Classical rule: 5'],['Lower lip ÷ upper lip',F.lipRatio,a.smiling?'Not reliable – smiling':'Classical ≈ 1.6']];
+ return `<h3>Advanced physiognomy</h3><div class="advg">${map?`<figure><img src="${map}" alt="Face map"><figcaption>Measured three zones and the 12 palaces</figcaption></figure>`:''}<div>
+ <table><tbody><tr><td>Photo quality</td><td><b>${a.quality}/100</b></td></tr><tr><td>Facial symmetry</td><td><b>${a.symmetry==null?'Not measured (head turned)':a.symmetry+'/100'}</b></td></tr><tr><td>Harmony with classical proportions</td><td><b>${a.harmony}/100</b></td></tr><tr><td>Head pose (tilt / turn / nod)</td><td>${a.pose.roll}° / ${a.pose.yaw} / ${a.pose.pitch}°</td></tr></tbody></table>
+ <p style="margin:10px 0 4px"><b>Five Elements type: ${a.element[0]}</b> (secondary ${a.element[1]}) – ${esc(AI.ELEMENTS[a.element[0]].t)}</p>
+ <p style="margin:10px 0 4px"><b>Three zones:</b> ${esc(a.zoneDom[1])}</p>${zbar(a.zones)}
+ <p style="font-size:13px;color:#7a6e62">${a.harmonyParts.map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')}</p></div></div>
+ <h3>The 12 palaces (Mian Xiang)</h3><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Palace</th><th>Area</th><th>Reading</th><th>Interpretation</th></tr></thead><tbody>${AI.PALACES.map((p,i)=>`<tr><td>${i+1}</td><td>${p.n}</td><td>${p.a}</td><td><b>${esc(a.palaces[p.id].lvl)}</b></td><td>${esc(a.palaces[p.id].text)}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Fine measurements</h3><div class="scroll"><table class="stack"><thead><tr><th>Measurement</th><th>Value</th><th>Note</th></tr></thead><tbody>${rows.map(([k,v,n])=>`<tr><td>${k}</td><td>${v}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
+ ${a.issues.length?`<p style="font-size:12px;color:#7a6e62">Photo notes: ${a.issues.map(esc).join(' ')}</p>`:''}`}
 function aiSec(r){const d=r.client.hand==='Left'?'L':'R';const p=r.palmAI&&(r.palmAI[d]||r.palmAI[d==='L'?'R':'L']);if(!r.faceAI&&!p)return '';
  return `<h3>Photo analysis</h3><p style="font-size:13px;color:#7a6e62">Facial landmarks (478 points) and hand landmarks (21 points) were detected automatically from the photographs; palm lines were traced from the image. Items marked AI were selected by the software; items marked verified were confirmed or changed by the practitioner.</p><div class="imgs">${r.faceAI?`<div><b>Face proportions</b>${mxTable('face',r.faceAI.m)}</div>`:''}${p?`<div><b>Hand proportions</b>${mxTable('palm',p.m)}</div>`:''}</div>`}
 async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.settings,c=r.client;
- const [pl,pr]=await Promise.all([composite(r.palmL),composite(r.palmR)]);
+ const [pl,pr,fm]=await Promise.all([composite(r.palmL),composite(r.palmR),faceMapImg()]);
  const imgs=[[r.faceImg,'Face'],[pl,'Left palm'],[pr,'Right palm']].filter(x=>x[0]);
  const n=Object.values(A.sec).reduce((a,x)=>a+x.length,0);
  P.innerHTML=`<div class="box noprint"><h2>Practitioner notes</h2><div class="two"><div><label for="r_notes">Observations (appear in report)</label><textarea id="r_notes" rows="4">${esc(r.notes)}</textarea></div>
@@ -519,6 +670,7 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
  <h3>Trait profile</h3><div class="bars">${Object.entries(A.tr).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v/A.max*100)}%"></i></div><b>${Math.round(v/A.max*10)}/10</b></div>`).join('')}</div>
  ${Object.entries(A.sec).filter(x=>x[1].length).map(([k,L])=>`<h3>${SEC[k]}</h3><ul>${L.map(([a,b,t])=>`<li><b>${esc(a)} (${esc(b)}):</b> ${esc(t)}</li>`).join('')}</ul>`).join('')}
  ${A.marks.length?`<h3>Special marks</h3><ul>${A.marks.map(([,l,t])=>`<li><b>${l}:</b> ${t}</li>`).join('')}</ul>`:''}
+ ${advRep(r,fm)}
  ${aiSec(r)}
  <h3>Key strengths</h3><ul>${A.top.map(([k])=>`<li><b>${TN[k]}:</b> ${STR[k]}</li>`).join('')}</ul>
  <h3>Areas to develop</h3><ul>${A.low.map(([k])=>`<li><b>${TN[k]}:</b> ${GROW[k]}</li>`).join('')}</ul>`
