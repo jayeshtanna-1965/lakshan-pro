@@ -91,6 +91,7 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .iss{margin:0 0 10px;padding-left:18px;font-size:13px;color:#e6b35a}h4{font-size:14px;margin:14px 0 6px;font-weight:600}
 .zbar{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:600}.zbar i{display:grid;place-items:center;font-style:normal;color:#1a0f08;min-width:0;white-space:nowrap;overflow:hidden}.zbar i:nth-child(1){background:#f0b98d}.zbar i:nth-child(2){background:#d9925f}.zbar i:nth-child(3){background:#b46c3e;color:#fff}
 .pal{columns:2;column-gap:18px;padding-left:22px;margin:0;font-size:13px}.pal li{break-inside:avoid;margin:3px 0}.pal em{font-style:normal;color:var(--acc2)}
+.regs{display:grid;gap:6px;font-size:13px}.regs>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px 10px}.regs b{min-width:72px}.regs span{color:var(--mut);flex:1 1 180px}.regs em{font-style:normal;font-size:12px}.regs .up{color:var(--acc2)}.regs .dn{color:#e6b35a}
 .tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
 .advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
 @media(max-width:600px){.advg{grid-template-columns:1fr}.pal{columns:1}}
@@ -254,7 +255,7 @@ function faceFeatures(lm,W,H){
 
 async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=await run(f,img);
  const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
- const out=faceFeatures(lm,img.naturalWidth,img.naturalHeight);out.adv=faceAdvanced(lm,img);return out})}
+ const out=faceFeatures(lm,img.naturalWidth,img.naturalHeight);out.adv=faceAdvanced(lm,img);const pr=faceProfile(out.metrics,out.adv);out.sel=pr.sel;Object.assign(out.adv,{traits:pr.traits,regions:pr.regions,raw:pr.raw,earsVisible:pr.earsVisible});return out})}
 
 /* ---------------- Advanced physiognomy (Samudrika Shastra + Chinese Mian Xiang) ---------------- */
 const PALACES=[
@@ -322,7 +323,7 @@ function faceAdvanced(lm,img){
  const browLen=(pathLen([70,63,105,66,107])+pathLen([300,293,334,296,336]))/2/eyeW;
  const browGap=d(107,336)/eyeW,browEye=((P(159)[1]-P(105)[1])+(P(386)[1]-P(334)[1]))/2/eyeW;
  const bridge=((Z(133)+Z(362))/2-Z(168))/eyeW;
- const philtrum=d(2,0)/(z3||1),chinLen=d(17,152)/(z3||1),fiveEyes=CW/eyeW;
+ const noseLen=d(168,2)/d(10,152),philtrum=d(2,0)/(z3||1),chinLen=d(17,152)/(z3||1),fiveEyes=CW/eyeW;
  const upperLip=d(0,13),lowerLip=d(14,17),lipRatio=lowerLip/Math.max(upperLip,1);
  const jaw=d(172,397)/CW,fore=d(54,284)/CW,chin=d(148,377)/d(172,397),faceLen=(chinY-hairY)/CW;
  // --- harmony vs classical reference proportions
@@ -335,20 +336,51 @@ function faceAdvanced(lm,img){
  const fr=d(10,152)/CW;const el={Wood:(fr-1.2)*4+(zones.upper-0.33)*6,Fire:(fore-jaw)*6+(0.24-chin)*6,Earth:(jaw-fore)*6+(zones.lower-0.33)*6+(jaw-0.8)*3,Metal:(jaw-0.82)*8+(1.32-fr)*2,Water:(1.25-fr)*5+(0.86-jaw)*2};
  const elRank=Object.entries(el).sort((a,b)=>b[1]-a[1]);
  // --- 12 palaces readings
- const R=(lvl,text)=>({lvl,text});
+ const R=(lvl,text)=>({lvl,text}),zr=(k,v)=>(v-REF[k][0])/REF[k][1];
  const pal={
-  life:browGap>1.15?R('Broad','Open-minded, tolerant and optimistic; recovers quickly from setbacks.'):browGap<0.85?R('Narrow','Focused and detail-minded; may hold on to worries – benefits from relaxation.'):R('Balanced','Steady outlook; balances caution with optimism.'),
+  life:zr('browGap',browGap)>0.7?R('Broad','Open-minded, tolerant and optimistic; recovers quickly from setbacks.'):zr('browGap',browGap)<-0.7?R('Narrow','Focused and detail-minded; may hold on to worries – benefits from relaxation.'):R('Balanced','Steady outlook; balances caution with optimism.'),
   career:zones.upper>0.36?R('Prominent','Strong forehead – good career potential through knowledge, planning and reputation.'):zones.upper<0.30?R('Modest','Career grows through effort and experience more than early advantage.'):R('Balanced','Even career path with steady progress.'),
   parents:hairFound&&zones.upper>0.34?R('Strong','Traditionally indicates good support and blessings from parents and elders.'):R('Moderate','Independent path; self-reliance shapes early life.'),
-  travel:fore>0.86?R('Wide','Broad temples – openness to travel, relocation and new environments.'):R('Moderate','Prefers familiar ground; travel is purposeful rather than restless.'),
-  fortune:browEye>0.62?R('Open','Generous space above the eyes – contentment and good fortune in later life.'):R('Compact','Fortune builds through own effort and discipline.'),
-  siblings:browLen>1.75?R('Long brows','Eyebrows longer than the eyes – strong support from siblings and friends.'):browLen<1.35?R('Short brows','Independent; relies more on self than on siblings.'):R('Balanced','Good, even relationships with siblings and peers.'),
-  property:browEye>0.72?R('Wide','Wide eyelid space – generous nature, traditionally linked with property and assets.'):browEye<0.50?R('Narrow','Quick and intense; property is gained through persistence.'):R('Balanced','Stable home life and steady asset building.'),
-  spouse:canthal>6?R('Upturned eye tails','Charming, optimistic and attractive to partners; lively marriage.'):canthal<1?R('Downturned eye tails','Compassionate and devoted partner; can be self-sacrificing.'):R('Level','Balanced, sincere approach to partnership.'),
+  travel:zr('foreheadToCheek',fore)>0.5?R('Wide','Broad temples – openness to travel, relocation and new environments.'):R('Moderate','Prefers familiar ground; travel is purposeful rather than restless.'),
+  fortune:zr('browEye',browEye)>0.3?R('Open','Generous space above the eyes – contentment and good fortune in later life.'):R('Compact','Fortune builds through own effort and discipline.'),
+  siblings:zr('browLen',browLen)>0.7?R('Long brows','Eyebrows longer than the eyes – strong support from siblings and friends.'):zr('browLen',browLen)<-0.7?R('Short brows','Independent; relies more on self than on siblings.'):R('Balanced','Good, even relationships with siblings and peers.'),
+  property:zr('browEye',browEye)>0.7?R('Wide','Wide eyelid space – generous nature, traditionally linked with property and assets.'):zr('browEye',browEye)<-0.7?R('Narrow','Quick and intense; property is gained through persistence.'):R('Balanced','Stable home life and steady asset building.'),
+  spouse:zr('canthal',canthal)>0.7?R('Upturned eye tails','Charming, optimistic and attractive to partners; lively marriage.'):zr('canthal',canthal)<-0.7?R('Downturned eye tails','Compassionate and devoted partner; can be self-sacrificing.'):R('Level','Balanced, sincere approach to partnership.'),
   children:R('Visual check','Fullness and colour under the eyes are read by eye – not measured from a photo.'),
-  health:bridge>0.72?R('High bridge','Well-defined nose root – traditionally strong vitality and resilience.'):bridge<0.45?R('Low bridge','Conserve energy; regular rest and routine are supportive.'):R('Medium','Normal vitality; maintain balance.'),
-  wealth:d(64,294)/ICD>1.25?R('Broad wings','Full nose wings – good capacity to earn and hold wealth.'):d(64,294)/ICD<1.05?R('Slim','Careful spender; wealth through planning rather than risk.'):R('Balanced','Steady income and sensible money habits.'),
-  friends:jaw>0.86?R('Strong jaw','Loyal team and dependable friends; good at managing people.'):R('Soft jaw','Prefers a small circle; works best with trusted partners.')};
+  health:zr('bridge',bridge)>0.7?R('High bridge','Well-defined nose root – traditionally strong vitality and resilience.'):zr('bridge',bridge)<-0.7?R('Low bridge','Conserve energy; regular rest and routine are supportive.'):R('Medium','Normal vitality; maintain balance.'),
+  wealth:zr('noseToEyeGap',d(64,294)/ICD)>0.7?R('Broad wings','Full nose wings – good capacity to earn and hold wealth.'):zr('noseToEyeGap',d(64,294)/ICD)<-0.7?R('Slim','Careful spender; wealth through planning rather than risk.'):R('Balanced','Steady income and sensible money habits.'),
+  friends:zr('jawToCheek',jaw)>0.7?R('Strong jaw','Loyal team and dependable friends; good at managing people.'):zr('jawToCheek',jaw)<-0.7?R('Soft jaw','Prefers a small circle; works best with trusted partners.'):R('Balanced','Good mix of close friends and wider network; fair with staff and colleagues.')};
+ // --- skin model from cheek patches (YCbCr)
+ const ycc=v=>[0.299*v[0]+0.587*v[1]+0.114*v[2],128-0.168736*v[0]-0.331264*v[1]+0.5*v[2],128+0.5*v[0]-0.418688*v[1]-0.081312*v[2]];
+ const rr=Math.max(2,Math.round(CW*0.025)),samp=[];[50,280,205,425,123,352,187,411].forEach(i=>{const [x0,y0]=P0(i);for(let j=-rr;j<=rr;j+=2)for(let k=-rr;k<=rr;k+=2){const v=at(x0+k,y0+j);if(v)samp.push(ycc(v))}});
+ const mean=a=>a.reduce((t,v)=>t+v,0)/a.length,sd=(a,m)=>Math.sqrt(a.reduce((t,v)=>t+(v-m)**2,0)/a.length);
+ const sY=samp.map(v=>v[0]),sB=samp.map(v=>v[1]),sR=samp.map(v=>v[2]);const mY=mean(sY),mB=mean(sB),mR=mean(sR),dB=Math.max(5,sd(sB,mB)*2.6)+3,dR=Math.max(5,sd(sR,mR)*2.6)+3;
+ const isSkin=v=>{if(!v)return false;const [y,b,r]=ycc(v);return Math.abs(b-mB)<dB&&Math.abs(r-mR)<dR&&y>mY*0.30&&y<mY*1.45};
+ const toImg=(X,Y)=>{const dx=X-o[0],dy=Y-o[1],cr=Math.cos(roll),sr=Math.sin(roll);return[o[0]+dx*cr-dy*sr,o[1]+dx*sr+dy*cr]};
+ // --- ears: scan outward from the face outline between brow and nose levels
+ const eyeY=(P(159)[1]+P(386)[1])/2,Hb=noseY-browY;
+ const SIDES={L:[109,67,103,54,21,162,127,234,93,132,58,172,136],R:[338,297,332,284,251,389,356,454,323,361,288,397,365]};
+ const edgeX=(ids,y)=>{const pts=ids.map(P);for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if((y-a[1])*(y-b[1])<=0&&a[1]!==b[1])return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return null};
+ function ear(side){const dir=side==='L'?-1:1,step=Math.max(1,CW/160),y0=browY-0.12*Hb,y1=noseY+0.45*Hb,maxOut=0.30*CW,rows=[];
+  for(let y=y0;y<=y1;y+=step){const ex=edgeX(SIDES[side],y);if(ex==null){rows.push({y,e:0});continue}
+   let e=0,miss=0,started=false;for(let t=-0.02*CW;t<=maxOut;t+=step){const [ix,iy]=toImg(ex+dir*t,y);if(isSkin(avg(ix,iy,1))){if(t>0)e=t;started=true;miss=0}else if(started&&++miss>2)break;else if(!started&&t>0.03*CW)break}
+   rows.push({y,e})}
+  const minE=0.03*CW,gapRows=Math.round(0.3*Hb/step);const cl=[];let cur=null,miss=0;
+  rows.forEach((r,i)=>{if(r.e>minE){if(cur&&miss<=gapRows){cur.b=i;cur.sum+=r.e}else{cur={a:i,b:i,sum:r.e};cl.push(cur)}miss=0}else miss++});
+  const best=cl.sort((p,q)=>q.sum-p.sum)[0];if(!best)return null;
+  const seg=rows.slice(best.a,best.b+1).map(r=>({...r,e:r.e>minE?r.e:0})),top=seg[0].y,bot=seg[seg.length-1].y,h=(bot-top)/Hb;
+  if(h<0.4||h>1.6)return null;if(best.a===0&&best.b===rows.length-1)return null;
+  if(seg.filter(r=>r.e>0).length<seg.length*0.45)return null;
+  const nz=seg.filter(r=>r.e>0),maxE=Math.max(...nz.map(r=>r.e)),lobe=nz.slice(Math.floor(nz.length*0.72)),lobeW=mean(lobe.map(r=>r.e))/maxE;
+  const edgeTop=edgeX(SIDES[side],top),pt=(yy,ee)=>{const ex=edgeX(SIDES[side],yy)??edgeTop;const [ix,iy]=toImg(ex+dir*ee,yy);return[ix/W,iy/H]};
+  const outline=seg.filter((r,i)=>i%2===0&&r.e>0).map(r=>pt(r.y,r.e)),inner=[pt(top,0),pt(bot,0)];
+  return{side,h:+h.toFixed(2),topRel:+((top-browY)/Hb).toFixed(2),topEye:+((top-eyeY)/Hb).toFixed(2),botRel:+((bot-noseY)/Hb).toFixed(2),prot:+(maxE/CW).toFixed(3),lobe:+lobeW.toFixed(2),outline,inner}}
+ const ears=[ear('L'),ear('R')].filter(Boolean);
+ let earRes=null;if(ears.length){const m=k=>mean(ears.map(e=>e[k]));earRes={n:ears.length,h:m('h'),topRel:m('topRel'),topEye:m('topEye'),prot:m('prot'),lobe:m('lobe'),ears}}
+ // --- cheeks: outward bulge of the outline between cheekbone and jaw, plus cheek-to-jaw width
+ const bulge=(a,mids,b,dir)=>{const A=P(a),B=P(b),L2=Math.hypot(B[0]-A[0],B[1]-A[1]);return mean(mids.map(i=>{const p=P(i);return dir*((B[1]-A[1])*(p[0]-A[0])-(B[0]-A[0])*(p[1]-A[1]))/L2}))/CW};
+ const zyg=((Z(207)-Z(116))+(Z(427)-Z(345)))/2/eyeW,zyg2=((Z(187)-Z(123))+(Z(411)-Z(352)))/2/eyeW;
+ const cheekBulge=(bulge(234,[93,132],172,-1)+bulge(454,[323,361],397,1))/2,cheekJaw=CW/d(172,397),cheekFore=CW/d(54,284);
  // --- photo quality
  const xs=lm.map(p=>p.x*W),ys=lm.map(p=>p.y*H);const bx=Math.max(0,Math.min(...xs)),by=Math.max(0,Math.min(...ys)),bw=Math.min(W,Math.max(...xs))-bx,bh=Math.min(H,Math.max(...ys))-by;
  const S=160,qc=document.createElement('canvas');qc.width=S;qc.height=S;const qx=qc.getContext('2d',{willReadFrequently:true});qx.drawImage(img,bx,by,bw,bh,0,0,S,S);
@@ -367,9 +399,79 @@ function faceAdvanced(lm,img){
   guides:{hair:hairFound?[hair[0]/W,hair[1]/H]:null,hairEst:(()=>{const [x,y]=P0(10);const k=(browY-hairY)/(browY-P(10)[1]||1);const b=[(P0(105)[0]+P0(334)[0])/2,(P0(105)[1]+P0(334)[1])/2];return[(b[0]+(x-b[0])*k)/W,(b[1]+(y-b[1])*k)/H]})(),brow:[(P0(105)[0]+P0(334)[0])/2/W,(P0(105)[1]+P0(334)[1])/2/H],nose:[P0(2)[0]/W,P0(2)[1]/H],chin:[P0(152)[0]/W,P0(152)[1]/H],roll:roll},
   symmetry,harmony,harmonyParts:comp.map(([k,v])=>[k,Math.round(v*100)]),
   element:[elRank[0][0],elRank[1][0]],
-  fine:{canthal:+canthal.toFixed(1),browLen:+browLen.toFixed(2),browGap:+browGap.toFixed(2),browEye:+browEye.toFixed(2),bridge:+bridge.toFixed(2),philtrum:+philtrum.toFixed(2),chinLen:+chinLen.toFixed(2),fiveEyes:+fiveEyes.toFixed(2),lipRatio:+lipRatio.toFixed(2),mouthTilt:+mouthTilt.toFixed(2),faceLen:+faceLen.toFixed(2)},
-  palaces:pal,midline:{mx:mx/W,my:my/H,slope}}}
+  fine:{noseLen:+noseLen.toFixed(3),canthal:+canthal.toFixed(1),browLen:+browLen.toFixed(2),browGap:+browGap.toFixed(2),browEye:+browEye.toFixed(2),bridge:+bridge.toFixed(2),philtrum:+philtrum.toFixed(2),chinLen:+chinLen.toFixed(2),fiveEyes:+fiveEyes.toFixed(2),lipRatio:+lipRatio.toFixed(2),mouthTilt:+mouthTilt.toFixed(2),faceLen:+faceLen.toFixed(2)},
+  palaces:pal,midline:{mx:mx/W,my:my/H,slope},ear:earRes,cheek:{zyg:+zyg.toFixed(3),zyg2:+zyg2.toFixed(3),bulge:+cheekBulge.toFixed(3),cheekJaw:+cheekJaw.toFixed(2),cheekFore:+cheekFore.toFixed(2)}}}
 
+
+/* ---------------- Face profile: z-scores vs reference norms -> features + traits ---------------- */
+const REF={faceRatio:[1.19,.045],jawToCheek:[.80,.025],foreheadToCheek:[.87,.025],chinToJaw:[.234,.01],eyeToFace:[.199,.007],eyeOpen:[.30,.04],eyeGap:[1.33,.09],
+ browArch:[.146,.015],browThick:[.21,.015],browGap:[1.09,.065],browLift:[.745,.065],noseToEyeGap:[1.15,.07],mouthToFace:[.40,.04],lipFull:[.32,.09],upperLower:[.63,.1],
+ lowerFace:[.40,.035],upper:[.236,.035],canthal:[3.9,2.8],browLen:[1.68,.05],browEye:[.68,.075],bridge:[.65,.055],philtrum:[.22,.045],chinLen:[.50,.05],mouthTilt:[.03,.045],
+ noseLen:[.307,.02],zyg:[-.67,.15],cheekJaw:[1.245,.03],cheekFore:[1.15,.03],earH:[.70,.15],earTop:[-.17,.25],earProt:[.095,.02],earLobe:[.65,.12],sym:[85,8]};
+function setRef(r){Object.entries(r||{}).forEach(([k,v])=>{if(REF[k]&&v&&isFinite(v[0])&&v[1]>0)REF[k]=v})}
+const METRICS=[
+ ['faceRatio','Face','Face length','long','broad',{I:.35,P:.25,E:-.35,M:-.25}],
+ ['jawToCheek','Face','Jaw width','strong, wide jaw','narrow jaw',{L:.45,V:.35,C:-.2}],
+ ['foreheadToCheek','Forehead','Forehead width','broad','narrow',{C:.3,I:.25}],
+ ['upper','Forehead','Forehead height','high','low',{I:.5,S:.3}],
+ ['browThick','Eyebrows','Thickness','thick','fine',{L:.4,V:.35,C:-.15}],
+ ['browArch','Eyebrows','Arch','arched','straight',{C:.35,M:.25,P:-.2}],
+ ['browGap','Eyebrows','Gap between brows','wide','close',{E:.35,S:.15,I:-.25}],
+ ['browLen','Eyebrows','Length','long','short',{E:.3,M:.2}],
+ ['browLift','Eyebrows','Height above eyes','high','low',{M:.25,S:.2,L:-.2}],
+ ['eyeToFace','Eyes','Size','large','small',{E:.45,M:.3,I:-.15}],
+ ['eyeOpen','Eyes','Openness','open, round','narrow',{E:.25,M:.2,P:-.15}],
+ ['canthal','Eyes','Tilt','upturned','downturned',{L:.3,V:.25,E:-.25}],
+ ['eyeGap','Eyes','Spacing','wide-set','close-set',{C:.35,S:.3,I:-.3}],
+ ['cheekHigh','Cheeks','Cheekbones','high, prominent','low, soft',{L:.5,V:.2,E:-.2}],
+ ['cheekFull','Cheeks','Fullness','full','lean',{E:.4,M:.35}],
+ ['earH','Ears','Size','large','small',{V:.45,S:.4}],
+ ['earTop','Ears','Position','high-set','low-set',{I:.4,P:-.3}],
+ ['earProt','Ears','Projection','protruding','close to head',{C:.4,L:.15,P:-.2}],
+ ['earLobe','Ears','Lobes','full lobes','thin lobes',{S:.35,E:.2}],
+ ['noseToEyeGap','Nose','Width','broad wings','slim',{P:.55,V:.15}],
+ ['bridge','Nose','Bridge','high bridge','low bridge',{V:.4,L:.3}],
+ ['noseLen','Nose','Length','long','short',{L:.25,I:.2,M:-.15}],
+ ['lipFull','Lips','Fullness','full','thin',{E:.5,M:.25,P:-.3}],
+ ['mouthToFace','Lips','Mouth width','wide','small',{M:.45,L:.15}],
+ ['upperLower','Lips','Upper vs lower lip','fuller upper lip','fuller lower lip',{M:.25,C:-.25}],
+ ['mouthTilt','Lips','Mouth corners','upturned','downturned',{V:.3,E:.15}],
+ ['chinLen','Chin','Chin length','long','short',{V:.35,P:.3}],
+ ['lowerFace','Chin','Lower face','prominent','short',{P:.35,V:.3}],
+ ['philtrum','Chin','Philtrum','long','short',{V:.3,P:.15}],
+ ['sym','Overall','Symmetry','high','lower',{V:.35,M:.1}]];
+const REGIONS=['Face','Forehead','Eyebrows','Eyes','Cheeks','Ears','Nose','Lips','Chin','Overall'];
+function faceProfile(m,a){
+ const e=a.ear,F=a.fine,raw={...m,...F,upper:a.zones.upper,zyg:a.cheek.zyg,cheekJaw:a.cheek.cheekJaw,cheekFore:a.cheek.cheekFore,sym:a.symmetry};
+ if(e){raw.earH=e.h;raw.earTop=-e.topRel;raw.earProt=e.prot;raw.earLobe=e.lobe}
+ const Z=k=>{const r=REF[k],v=raw[k];if(!r||v==null||!isFinite(v))return null;return Math.max(-2.5,Math.min(2.5,(v-r[0])/r[1]))};const z=k=>Z(k)??0;
+ const zz={};Object.keys(REF).forEach(k=>{const v=Z(k);if(v!=null)zz[k]=v});
+ if(!a.zones.hairlineFound)delete zz.upper;
+ zz.cheekHigh=0.6*z('zyg')+0.6*z('cheekJaw')+0.3*z('cheekFore');zz.cheekFull=-0.7*z('faceRatio')-0.4*z('cheekJaw')+0.2*z('zyg');
+ const smile=a.smiling,skip=new Set(smile?['lipFull','mouthToFace','upperLower','mouthTilt']:[]);
+ // traits
+ const T={L:0,I:0,E:0,C:0,P:0,M:0,V:0,S:0},W={L:0,I:0,E:0,C:0,P:0,M:0,V:0,S:0},regions={};
+ METRICS.forEach(([k,reg,lab,hi,lo,w])=>{const v=zz[k];if(v==null||skip.has(k))return;
+  Object.entries(w).forEach(([t,wt])=>{T[t]+=wt*v;W[t]+=wt*wt});
+  const R=regions[reg]=regions[reg]||{obs:[],c:{}};if(Math.abs(v)>=0.7)R.obs.push([lab,v>0?hi:lo,+v.toFixed(1)]);
+  Object.entries(w).forEach(([t,wt])=>R.c[t]=(R.c[t]||0)+wt*v)});
+ const traits={};Object.keys(T).forEach(t=>traits[t]=W[t]?+(T[t]/Math.sqrt(W[t])).toFixed(2):0);
+ // feature selection by strongest deviation
+ const pick=(scores,minTop=0.35)=>{const arr=Object.entries(scores).sort((p,q)=>q[1]-p[1]);const [i,t]=arr[0],sec=arr[1]?arr[1][1]:0;if(t<minTop)return null;return[+i,Math.round(Math.max(50,Math.min(92,50+t*12+(t-sec)*15)))]};
+ const zr=z('faceRatio'),zj=z('jawToCheek'),zf=z('foreheadToCheek'),zc=z('chinToJaw'),sel={};
+ const put=(k,r)=>{if(r)sel[k]=r};
+ put('shape',pick({0:-zr-0.3*Math.abs(zj),1:0.9-0.45*(Math.abs(zr)+Math.abs(zj)+Math.abs(zf)),2:-0.6*zr+zj,3:zr+0.6*zj,4:0.8*zf-0.8*zj-0.4*zc,5:-0.8*zf-0.6*zj,6:0.8*zj-0.8*zf},0));
+ const zh=a.zones.hairlineFound?z('upper'):0;put('forehead',pick({0:0.7*(zh+zf),1:-zf-0.3*zh,3:0.5*zh-0.2*zf,4:0.6-0.35*(Math.abs(zh)+Math.abs(zf))},0));
+ put('brows',pick({0:z('browThick')-z('browArch'),1:-z('browThick')+z('browArch'),2:z('browLift')+0.5*z('browArch'),3:-z('browGap'),4:z('browGap')},0));
+ put('eyes',pick({0:z('eyeToFace')+0.5*z('eyeOpen'),1:-z('eyeToFace')-0.3*z('eyeOpen'),2:-0.7*z('browEye')-0.5*z('eyeOpen'),3:0.8*z('eyeOpen')+0.3*z('browEye'),4:-0.6*z('eyeOpen')+0.6*z('canthal'),5:z('eyeGap')},0));
+ const zn=z('noseToEyeGap'),zb=z('bridge'),zl=z('noseLen');put('nose',pick({0:0.6-0.35*(Math.abs(zn)+Math.abs(zb)),1:0.8*zb+0.5*zl,2:-0.8*zl-0.3*zb,3:zn,4:-zn,5:0.5*zn-0.4*zb},0));
+ const lw=smile?0.4:1;put('lips',pick({0:lw*z('lipFull'),1:-lw*z('lipFull'),2:lw*z('upperLower'),3:-lw*z('upperLower'),4:lw*z('mouthToFace'),5:-lw*z('mouthToFace')},0));
+ put('chin',pick({0:0.6*z('lowerFace')+0.6*z('chinLen'),1:0.7*zj+0.6*zc,2:0.5-0.3*(Math.abs(zc)+Math.abs(zj)),3:-0.8*zc-0.4*zj,4:-0.6*z('lowerFace')-0.6*z('chinLen')},0));
+ if(e)put('ears',pick({0:z('earH'),1:-z('earH'),2:z('earLobe'),3:z('earTop'),4:-z('earTop'),5:z('earProt')},0));
+ const ch=zz.cheekHigh,cf=zz.cheekFull;put('cheek',pick({0:ch,1:cf,2:-ch},0));
+ const regOut=REGIONS.filter(r=>regions[r]).map(r=>({region:r,obs:regions[r].obs,c:Object.fromEntries(Object.entries(regions[r].c).map(([t,v])=>[t,+v.toFixed(2)]))}));
+ const rawOut={};Object.keys(REF).forEach(k=>{if(raw[k]!=null&&isFinite(raw[k]))rawOut[k]=+(+raw[k]).toFixed(4)});
+ return{sel,traits,regions:regOut,raw:rawOut,earsVisible:!!e,smile}}
 /* ---------------- PALM ---------------- */
 function boxMean(src,W,H,r){const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=src[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
  const out=new Float32Array(W*H);for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1);
@@ -462,7 +564,7 @@ function palmFeatures(lm,img){
 async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=await run(h,img);
  const lm=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
  return palmFeatures(lm,img)})}
-return{analyseFace,analysePalm,PALACES,ELEMENTS}})();
+return{analyseFace,analysePalm,PALACES,ELEMENTS,setRef,REF,METRICS}})();
 
 /* ---------------- Storage ---------------- */
 let S={settings:{name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''},readings:[],seq:0};
@@ -563,7 +665,9 @@ function advPanel(){const a=cur.faceAI&&cur.faceAI.adv;if(!a)return '<p class="n
  return `<div class="kps">${k('Photo quality',a.quality+'/100')}${k('Symmetry',a.symmetry==null?'n/a':a.symmetry+'/100')}${k('Harmony',a.harmony+'/100','vs classical proportions')}${k('Element',a.element[0],'secondary '+a.element[1])}</div>
  ${a.issues.length?`<ul class="iss">${a.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}
  <h4>Three zones (San Ting)</h4>${zbar(z)}<p class="note">${esc(a.zoneDom[1])} – ${esc(a.zoneDom[2])}</p>
+ <h4>Region analysis</h4><div class="regs">${regionRows(a).map(r=>`<div><b>${r.region}</b><span>${r.obs.length?esc(r.obs.join(' · ')):'close to average'}</span>${r.up.length?`<em class="up">▲ ${r.up.join(', ')}</em>`:''}${r.down.length?`<em class="dn">▼ ${r.down.join(', ')}</em>`:''}</div>`).join('')}${a.earsVisible?'':'<div><b>Ears</b><span>Not visible in the photo (hair or head turned) – set manually.</span></div>'}</div>
  <h4>12 palaces – turn on Face map to see the numbers</h4><ol class="pal">${AI.PALACES.map(p=>`<li><b>${p.n.split(' (')[0]}</b> <em>${esc(a.palaces[p.id].lvl)}</em></li>`).join('')}</ol>`}
+function regionRows(a){return (a.regions||[]).map(R=>{const c=Object.entries(R.c).sort((p,q)=>q[1]-p[1]);return{region:R.region,obs:R.obs.map(([l,w])=>`${l}: ${w}`),up:c.filter(x=>x[1]>0.25).slice(0,2).map(x=>TN[x[0]]),down:c.filter(x=>x[1]<-0.25).reverse().slice(0,2).map(x=>TN[x[0]])}})}
 function zbar(z){return `<div class="zbar">${[['upper','Upper'],['middle','Middle'],['lower','Lower']].map(([k,l])=>`<i style="flex:${z[k]}"><span>${l} ${Math.round(z[k]*100)}%</span></i>`).join('')}</div>`}
 const SYMP=[[33,263],[133,362],[70,300],[107,336],[61,291],[234,454],[172,397],[129,358],[148,377],[54,284]];
 function faceOverlay(x,W,H,o){const A=cur.faceAI,L=A&&A.lm,a=A&&A.adv,lw=Math.max(2,W/320),fs=Math.max(12,Math.round(W/34));
@@ -577,6 +681,7 @@ function faceOverlay(x,W,H,o){const A=cur.faceAI,L=A&&A.lm,a=A&&A.adv,lw=Math.ma
   x.strokeStyle='rgba(95,184,163,.75)';x.lineWidth=Math.max(1,lw/2);SYMP.forEach(([i,j])=>{x.beginPath();x.moveTo(L[i][0]*W,L[i][1]*H);x.lineTo(L[j][0]*W,L[j][1]*H);x.stroke();[i,j].forEach(k=>{x.fillStyle='#5fb8a3';x.beginPath();x.arc(L[k][0]*W,L[k][1]*H,lw*1.3,0,7);x.fill()})})}
  if(o.map&&L){x.textAlign='center';AI.PALACES.forEach((p,n)=>p.pt.forEach(pt=>{const q=Array.isArray(pt)?[(L[pt[0]][0]+L[pt[1]][0])/2,(L[pt[0]][1]+L[pt[1]][1])/2]:L[pt],r=fs*0.78;
    x.fillStyle='rgba(217,146,95,.95)';x.beginPath();x.arc(q[0]*W,q[1]*H,r,0,7);x.fill();x.strokeStyle='#1a0f08';x.lineWidth=1;x.stroke();x.fillStyle='#1a0f08';x.fillText(n+1,q[0]*W,q[1]*H+fs*0.36)}));x.textAlign='left'}
+ if((o.pts||o.map)&&a&&a.ear){x.strokeStyle='#22c55e';x.lineWidth=lw*1.2;x.setLineDash([]);a.ear.ears.forEach(e=>{x.beginPath();e.outline.forEach(([p,q],i)=>i?x.lineTo(p*W,q*H):x.moveTo(p*W,q*H));x.stroke()})}
  if(o.pts&&L){x.fillStyle='#5fb8a3';const r=Math.max(1,W/400);L.forEach(([a1,b1])=>x.fillRect(a1*W-r/2,b1*H-r/2,r,r));
   x.lineWidth=lw;[[10,152,'#d9925f'],[234,454,'#d9925f'],[172,397,'#ef4444'],[54,284,'#3b82f6'],[61,291,'#ec4899']].forEach(([p,q,c])=>{if(!L[p]||!L[q])return;x.strokeStyle=c;x.beginPath();x.moveTo(L[p][0]*W,L[p][1]*H);x.lineTo(L[q][0]*W,L[q][1]*H);x.stroke()})}}
 function faceMapImg(){return new Promise(res=>{if(!cur.faceImg||!cur.faceAI||!cur.faceAI.adv)return res(null);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);faceOverlay(x,im.width,im.height,{zones:1,map:1});res(c.toDataURL('image/jpeg',.85))};im.src=cur.faceImg})}
@@ -594,7 +699,7 @@ function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
 async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
  try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();
-  st('face',`${Object.keys(r.sel).length} features detected, plus three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
+  st('face',`${Object.keys(r.sel).length} of 9 features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus region analysis, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
 async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
  try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};draw&&draw();pickPalm();
@@ -631,15 +736,19 @@ function composite(pd){return new Promise(res=>{if(!pd||!pd.img)return res(null)
 
 /* ---------------- Analysis & report ---------------- */
 function analyse(r){const sec={per:[],mind:[],emo:[],car:[],vit:[]},tr={L:0,I:0,E:0,C:0,P:0,M:0,V:0,S:0};
- const add=(s,lab,val,t,trs)=>{sec[s].push([lab,val,t]);Object.entries(trp(trs)).forEach(([k,v])=>tr[k]+=v)};
+ const FT=r.faceAI&&r.faceAI.adv&&r.faceAI.adv.traits,pal={L:0,I:0,E:0,C:0,P:0,M:0,V:0,S:0};
+ const add=(s,lab,val,t,trs,face)=>{sec[s].push([lab,val,t]);Object.entries(trp(trs)).forEach(([k,v])=>{tr[k]+=v;if(!face)pal[k]+=v})};
  const tag=(k,id)=>{const a=r.ai&&r.ai[k]&&r.ai[k][id];return a==null?'':a==='edit'?' · verified':' · AI '+a+'%'};
- FACE.forEach(f=>{const i=r.face[f.id];if(i!=null)add(f.sec,'Face – '+f.label,f.opts[i].l+tag('face',f.id),f.opts[i].t,f.opts[i].tr)});
- const ad=r.faceAI&&r.faceAI.adv;if(ad){const E=AI.ELEMENTS[ad.element[0]];add('per','Face – Five Elements type',ad.element[0]+' (secondary '+ad.element[1]+') · AI',E.t,E.tr);add('per','Face – Three zones',ad.zoneDom[1]+' · AI',ad.zoneDom[2],ad.zoneDom[3])}
+ FACE.forEach(f=>{const i=r.face[f.id];if(i!=null)add(f.sec,'Face – '+f.label,f.opts[i].l+tag('face',f.id),f.opts[i].t,f.opts[i].tr,1)});
+ const ad=r.faceAI&&r.faceAI.adv;if(ad){const E=AI.ELEMENTS[ad.element[0]];add('per','Face – Five Elements type',ad.element[0]+' (secondary '+ad.element[1]+') · AI',E.t,E.tr,1);add('per','Face – Three zones',ad.zoneDom[1]+' · AI',ad.zoneDom[2],ad.zoneDom[3],1)}
  PALM.forEach(f=>{const i=r.palm[f.id];if(i!=null)add(f.sec,'Palm – '+f.label,f.opts[i].l+tag('palm',f.id),f.opts[i].t,f.opts[i].tr)});
  MOUNTS.forEach(m=>{const v=r.mounts[m.id];if(!v)return;const lab={dev:'Well developed',flat:'Flat',over:'Over-developed'}[v];add(m.sec,'Mount of '+m.label.split(' (')[0],lab,m[{dev:'d',flat:'f',over:'x'}[v]],v==='dev'?m.tr+'2':v==='over'?m.tr+'1':'')});
  const marks=MARKS.filter(([id])=>r.marks.includes(id));
- const rank=Object.entries(tr).sort((a,b)=>b[1]-a[1]);const top=rank.filter(x=>x[1]>0).slice(0,3),low=rank.slice(-2).reverse();
- const max=Math.max(4,...Object.values(tr));return{sec,tr,marks,top,low,max}}
+ const score={};const max=Math.max(4,...Object.values(tr));
+ if(FT){const pm=Object.values(pal).reduce((a,v)=>a+v,0)/8;Object.keys(tr).forEach(k=>score[k]=Math.max(0.5,Math.min(10,5+1.8*(FT[k]||0)+0.6*(pal[k]-pm))))}
+ else Object.keys(tr).forEach(k=>score[k]=tr[k]/max*10);
+ const rank=Object.entries(score).sort((a,b)=>b[1]-a[1]);const top=rank.filter(x=>x[1]>(FT?5.5:0)).slice(0,3),low=rank.slice(-2).reverse();
+ return{sec,tr,marks,top,low,max,score,faceBased:!!FT}}
 
 function advRep(r,map){const a=r.faceAI&&r.faceAI.adv;if(!a)return '';const F=a.fine;
  const rows=[['Eye tilt (outer corners vs inner)',F.canthal+'°',F.canthal>6?'Upturned':F.canthal<1?'Downturned':'Level'],['Eyebrow length ÷ eye width',F.browLen,''],['Gap between brows ÷ eye width',F.browGap,''],['Eyelid space (brow to eye) ÷ eye width',F.browEye,''],['Nose bridge depth',F.bridge,''],['Philtrum ÷ lower zone',F.philtrum,''],['Chin ÷ lower zone',F.chinLen,''],['Face width in eye-widths',F.fiveEyes,'Classical rule: 5'],['Lower lip ÷ upper lip',F.lipRatio,a.smiling?'Not reliable – smiling':'Classical ≈ 1.6']];
@@ -648,6 +757,7 @@ function advRep(r,map){const a=r.faceAI&&r.faceAI.adv;if(!a)return '';const F=a.
  <p style="margin:10px 0 4px"><b>Five Elements type: ${a.element[0]}</b> (secondary ${a.element[1]}) – ${esc(AI.ELEMENTS[a.element[0]].t)}</p>
  <p style="margin:10px 0 4px"><b>Three zones:</b> ${esc(a.zoneDom[1])}</p>${zbar(a.zones)}
  <p style="font-size:13px;color:#7a6e62">${a.harmonyParts.map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')}</p></div></div>
+ <h3>Region analysis</h3><div class="scroll"><table class="stack"><thead><tr><th>Region</th><th>Measured observations</th><th>Raises</th><th>Lowers</th></tr></thead><tbody>${regionRows(a).map(r=>`<tr><td><b>${r.region}</b></td><td>${r.obs.length?esc(r.obs.join('; ')):'Close to average proportions'}</td><td>${r.up.join(', ')}</td><td>${r.down.join(', ')}</td></tr>`).join('')}${a.earsVisible?'':'<tr><td><b>Ears</b></td><td>Not visible in the photograph</td><td></td><td></td></tr>'}</tbody></table></div>
  <h3>The 12 palaces (Mian Xiang)</h3><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Palace</th><th>Area</th><th>Reading</th><th>Interpretation</th></tr></thead><tbody>${AI.PALACES.map((p,i)=>`<tr><td>${i+1}</td><td>${p.n}</td><td>${p.a}</td><td><b>${esc(a.palaces[p.id].lvl)}</b></td><td>${esc(a.palaces[p.id].text)}</td></tr>`).join('')}</tbody></table></div>
  <h3>Fine measurements</h3><div class="scroll"><table class="stack"><thead><tr><th>Measurement</th><th>Value</th><th>Note</th></tr></thead><tbody>${rows.map(([k,v,n])=>`<tr><td>${k}</td><td>${v}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
  ${a.issues.length?`<p style="font-size:12px;color:#7a6e62">Photo notes: ${a.issues.map(esc).join(' ')}</p>`:''}`}
@@ -667,7 +777,7 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
  <div class="meta">${[['Client',c.name],['Gender',c.gender],['Date of birth',c.dob?fmtD(c.dob)+' ('+age(c.dob)+' yrs)':''],['Phone',c.phone],['City',c.city],['Dominant hand',c.hand],['Purpose',c.purpose]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}:</span> ${esc(v)}</div>`).join('')}</div>
  ${imgs.length?`<div class="imgs">${imgs.map(([src,t])=>`<figure><img src="${src}" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div>`:''}
  ${n?`<h3>Summary</h3><p>${esc(c.name||'The client')} shows the strongest indications of <b>${A.top.map(x=>TN[x[0]].toLowerCase()).join(', ')||'balanced qualities'}</b>. ${A.top[0]?STR[A.top[0][0]]:''}</p>
- <h3>Trait profile</h3><div class="bars">${Object.entries(A.tr).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v/A.max*100)}%"></i></div><b>${Math.round(v/A.max*10)}/10</b></div>`).join('')}</div>
+ <h3>Trait profile</h3><div class="bars">${Object.entries(A.score).map(([k,v])=>`<div class="r"><span>${TN[k]}</span><div class="t"><i style="width:${Math.round(v*10)}%"></i></div><b>${v.toFixed(1)}/10</b></div>`).join('')}</div>${A.faceBased?'<p style="font-size:12px;color:#7a6e62">Scores combine 30 measured facial proportions (compared with reference norms; 5 = average) with the palm findings.</p>':''}
  ${Object.entries(A.sec).filter(x=>x[1].length).map(([k,L])=>`<h3>${SEC[k]}</h3><ul>${L.map(([a,b,t])=>`<li><b>${esc(a)} (${esc(b)}):</b> ${esc(t)}</li>`).join('')}</ul>`).join('')}
  ${A.marks.length?`<h3>Special marks</h3><ul>${A.marks.map(([,l,t])=>`<li><b>${l}:</b> ${t}</li>`).join('')}</ul>`:''}
  ${advRep(r,fm)}
@@ -687,7 +797,7 @@ async function paneReport(){const P=$('p3');const r=cur,A=analyse(r),s=S.setting
 async function save(){const c=cur.client;if(!c.name.trim()){show(0);toast('Enter the client name first');$('c_name').focus();return}
  if(!cur.id){S.seq=(S.seq||0)+1;cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0')}
  const i=S.readings.findIndex(r=>r.id===cur.id);const copy=JSON.parse(JSON.stringify(cur));if(i>=0)S.readings[i]=copy;else S.readings.push(copy);
- if(await persist())toast('Saved '+cur.id);const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
+ if(await persist())toast('Saved '+cur.id);try{refreshRef()}catch(e){}const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
 function openR(id,toReport){const r=S.readings.find(x=>x.id===id);if(!r)return;cur=Object.assign(blank(),JSON.parse(JSON.stringify(r)));step=toReport?3:0;go('new',true)}
 
 /* ---------------- History ---------------- */
@@ -714,6 +824,7 @@ function kb(){M.innerHTML=`<div class="head"><div><h1>Knowledge base</h1><p>Ever
 function settings(){const s=S.settings;const F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
  M.innerHTML=`<div class="head"><div><h1>Settings &amp; backup</h1><p>These details print on every report header.</p></div></div>
  <div class="box"><h2>Practitioner profile</h2><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
+ <div class="box"><h2>Face reading norms</h2><p class="note">Face features are scored against reference proportions. After 12 good-quality saved readings, the norms start adapting to your own clients automatically.</p><p><b>${refN}</b> readings used so far${refN<12?' – using built-in norms':''}.</p></div>
  <div class="box"><h2>Backup and restore</h2><p class="note">Readings, photos and marks are stored only in this browser. Export a backup file regularly and keep it safe.</p>
  <div class="acts"><button class="btn p" id="exp">Export backup (.json)</button><button class="btn" id="imp">Import backup</button><button class="btn d" id="wipe">Erase all data</button></div><p class="note" id="bk"></p></div>`;
  $('ssave').onclick=async()=>{F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist())toast('Profile saved')};
@@ -726,8 +837,13 @@ $('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new
 /* ---------------- Hot reload state (text only) ---------------- */
 function snap(){try{window.claude?.hot?.snapshot(()=>({step,cur:{...cur,faceAI:null,palmAI:{},faceImg:null,palmL:{img:null,strokes:[]},palmR:{img:null,strokes:[]}}}))}catch(e){}}
 
+/* ---------------- Self-calibrating face norms ---------------- */
+const REF0=JSON.parse(JSON.stringify(AI.REF));let refN=0;
+function refreshRef(){const rows=S.readings.map(r=>r.faceAI&&r.faceAI.adv).filter(a=>a&&a.raw&&a.quality>=70&&Math.abs(a.pose.yaw)<0.15).map(a=>a.raw);refN=rows.length;
+ const out={};Object.keys(REF0).forEach(k=>{const [m0,s0]=REF0[k];const v=rows.map(r=>r[k]).filter(x=>x!=null&&isFinite(x));const n=v.length;
+  if(n<12){out[k]=[m0,s0];return}const m=v.reduce((a,x)=>a+x,0)/n,sd=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/n),w=n/(n+20);out[k]=[m*w+m0*(1-w),Math.max(s0*0.5,sd*w+s0*(1-w))]});AI.setRef(out)}
 /* ---------------- Boot ---------------- */
-const start=async d=>{await load();if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else dash()};
+const start=async d=>{await load();try{refreshRef()}catch(e){}if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else dash()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
