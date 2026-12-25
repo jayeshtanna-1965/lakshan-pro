@@ -107,6 +107,7 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .gcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:420px}.gcard h2{font-size:28px;margin-top:14px}.gcard form{display:grid;gap:4px}.gcard label{margin-top:8px}.gcard .btn{width:100%;margin-top:16px}
 .gerr{color:var(--bad);min-height:1.2em;font-size:14px;margin:10px 0 0}.linkb{background:none;border:0;color:var(--acc2);cursor:pointer;margin-top:10px;font-size:14px;min-height:40px;padding:0}
 .rcode{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:1px;background:#0e1c1a;border:1px dashed var(--acc);border-radius:10px;padding:14px;text-align:center;margin:14px 0;word-break:break-all;color:var(--acc)}
+.ulist{display:grid;gap:6px;margin:10px 0}.uopt{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;cursor:pointer;color:var(--ink)}.uopt input{width:18px;min-height:18px}.uopt b{display:block;font-size:14px;word-break:break-all}.uopt small{color:var(--mut);font-size:12px}.uopt:has(input:checked){border-color:var(--acc);background:#22403a}
 .seg{display:flex;gap:6px;margin:6px 0 4px}.seg label{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;margin:0;color:var(--ink);font-size:14px;cursor:pointer}.seg input{width:16px;min-height:16px}.seg label:has(input:checked){border-color:var(--acc);background:#22403a}
 .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:6px 0}.chk input{width:18px;min-height:18px}
 .side-foot{display:grid;gap:8px}.side-foot span{color:var(--ink);font-size:14px}.side-foot small{display:block;color:var(--mut);font-size:12px}.side-foot .chip{justify-content:center}
@@ -610,6 +611,7 @@ async function useKey(raw){SEC.raw=raw;SEC.key=await crypto.subtle.importKey('ra
 const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newRecovery=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>B32[b%32]).join('').match(/.{4}/g).join('-');
 const normRec=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const unOK=u=>/^[a-z0-9._@+-]{3,60}$/.test(u);
 const pwOK=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
 const roleName=r=>r==='admin'?'Administrator':'Practitioner';
 const isAdmin=()=>SEC.user&&SEC.user.role==='admin';
@@ -639,7 +641,7 @@ const ACT={SETUP:'System set up',LOGIN:'Signed in',LOGIN_FAILED:'Failed sign-in'
  REPORT_VIEWED:'Report viewed',REPORT_PRINTED:'Report printed / PDF',REPORT_COPIED:'Report text copied',PHOTO_UPLOADED:'Photo uploaded',PHOTO_REMOVED:'Photo removed',
  AI_FACE:'AI face analysis',AI_PALM:'AI palm analysis',PROFILE_SAVED:'Practitioner profile changed',BACKUP_EXPORTED:'Backup exported',BACKUP_IMPORTED:'Backup imported',DATA_ERASED:'All readings erased',
  USER_CREATED:'User created',USER_DISABLED:'User disabled',USER_ENABLED:'User enabled',USER_DELETED:'User deleted',PASSWORD_CHANGED:'Own password changed',PASSWORD_RESET:'Password reset by admin',
- PASSWORD_RECOVERED:'Password reset with recovery code',PASSWORD_SUPER:'Password reset with super password',RECOVERY_REGENERATED:'Recovery code regenerated',AUTOLOCK_CHANGED:'Auto-lock time changed',AUDIT_EXPORTED:'Audit log exported',AUDIT_VERIFIED:'Audit log verified'};
+ PASSWORD_RECOVERED:'Password reset with recovery code',PASSWORD_SUPER:'Password reset with super password',USERNAMES_SHOWN:'Usernames shown (super password)',USER_RENAMED:'Username changed',RECOVERY_REGENERATED:'Recovery code regenerated',AUTOLOCK_CHANGED:'Auto-lock time changed',AUDIT_EXPORTED:'Audit log exported',AUDIT_VERIFIED:'Audit log verified'};
 
 /* ---------------- Gate: set-up, sign-in, lock, recovery ---------------- */
 const G=()=>$('gate');let hotData=null;
@@ -648,11 +650,11 @@ const gerr=m=>{const e=$('gerr');if(e)e.textContent=m};
 function busy(btn,on){if(btn){btn.disabled=on;btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent=on?'Please wait…':btn.dataset.t}}
 function showSetup(){gateShell('Secure set-up','Create the administrator account. Every start of the application will need a password, and all data will be encrypted on this device.',
  `<form id="gf"><label for="g_c">Centre / practitioner name (prints on reports)</label><input id="g_c" autocomplete="organization">
- <label for="g_n">Administrator full name</label><input id="g_n" required autocomplete="name"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none">
+ <label for="g_n">Administrator full name</label><input id="g_n" required autocomplete="name"><label for="g_u">Username (an e-mail address is fine)</label><input id="g_u" required autocomplete="username" autocapitalize="none" placeholder="e.g. jayesh.tanna@gmail.com">
  <label for="g_p">Password (min 8 characters, letters and numbers)</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm password</label><input id="g_p2" type="password" required autocomplete="new-password">
  <button class="btn p" id="gbtn">Create account and encrypt data</button></form>`);
  $('gf').onsubmit=async e=>{e.preventDefault();const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,n=$('g_n').value.trim();
-  if(!/^[a-z0-9._-]{3,30}$/.test(u))return gerr('Username: 3–30 letters, numbers, dot, dash or underscore.');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');
+  if(!unOK(u))return gerr('Username: 3–60 characters – letters, numbers, dot, dash, underscore or an e-mail address.');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');
   busy($('gbtn'),true);const raw=crypto.getRandomValues(new Uint8Array(32)),rc=newRecovery();
   SEC.auth={v:1,lockMin:15,users:[{u,name:n||u,role:'admin',active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,raw)}],rec:await wrapFor(normRec(rc),raw),master:await wrapMaster(raw)};
   await useKey(raw);SEC.user=SEC.auth.users[0];const legacy=await kvGet('state');if(legacy&&legacy.readings)S=Object.assign(S,legacy);const c=$('g_c').value.trim();if(c&&!S.settings.name)S.settings.name=c;
@@ -661,8 +663,8 @@ function showRecovery(rc,next){gateShell('Save your recovery code','If every pas
  `<div class="rcode">${rc}</div><label class="chk"><input type="checkbox" id="g_ok"> I have written down the recovery code</label><button class="btn p" id="gbtn" disabled>Continue</button>`);
  $('g_ok').onchange=e=>$('gbtn').disabled=!e.target.checked;$('gbtn').onclick=()=>next()}
 async function showLogin(msg){const lo=(await kvGet('lockout'))||{n:0,until:0};
- gateShell('Sign in','Enter your username and password to open the application.',`<form id="gf"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none"><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Sign in</button></form><button class="linkb" id="g_fr">Forgot password? Reset with recovery code or super password</button>`);
- if(msg)gerr(msg);$('g_fr').onclick=showRecover;setTimeout(()=>$('g_u')&&$('g_u').focus(),50);
+ gateShell('Sign in','Enter your username and password to open the application.',`<form id="gf"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none"><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Sign in</button></form><button class="linkb" id="g_fr">Forgot password? Reset with recovery code or super password</button><button class="linkb" id="g_fu">Forgot username?</button>`);
+ if(msg)gerr(msg);$('g_fr').onclick=showRecover;$('g_fu').onclick=showForgotUser;setTimeout(()=>$('g_u')&&$('g_u').focus(),50);
  $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
   const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,usr=SEC.auth.users.find(x=>x.u===u);busy($('gbtn'),true);
   try{if(!usr||!usr.active)throw 0;const raw=await unwrapWith(p,usr.wrap);await useKey(raw);SEC.user=usr;await kvPut('lockout',{n:0,until:0});await openData();
@@ -684,6 +686,28 @@ function showRecover(){gateShell('Reset password','Use the recovery code saved a
    await ensureMaster().catch(()=>{});await audit(sp?'PASSWORD_SUPER':'PASSWORD_RECOVERED',u,'');await audit('LOGIN',u,sp?'After super-password reset':'After recovery');enter()}
   catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u,why:sp?'wrong super password':'wrong recovery code'});
    gerr((sp?'Super password':'Recovery code')+' is not correct.'+(n>=5?` Reset paused for ${Math.min(900,30*2**(n-5))} seconds.`:''))}}}
+const OWNER='jayesh.tanna@gmail.com';
+function showForgotUser(){gateShell('Forgot username','Enter the super password to see every username on this device and reset a password.',
+ `<form id="gf"><label for="g_s">Super password</label><input id="g_s" type="password" required autocomplete="off"><button class="btn p" id="gbtn">Show usernames</button></form><button class="linkb" id="g_bk">Back to sign in</button>`);
+ $('g_bk').onclick=()=>showLogin();
+ $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
+  if(!SEC.auth.master)return gerr('Super password is not yet enabled on this device. An administrator must sign in once after the update.');busy($('gbtn'),true);
+  let raw;try{raw=await unwrapMaster($('g_s').value)}catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u:'(forgot username)',why:'wrong super password'});return gerr('Super password is not correct.')}
+  await kvPut('lockout',{n:0,until:0});await useKey(raw);await openData();
+  const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
+  await audit('USERNAMES_SHOWN','','Super password used on sign-in screen',1);userPicker()}}
+function userPicker(){const U=SEC.auth.users,hasOwner=U.some(x=>x.u===OWNER);
+ gateShell('Users on this device','Choose an account and set a new password. You will be signed in straight away.',
+ `<div class="ulist">${U.map(u=>`<label class="uopt"><input type="radio" name="gu" value="${esc(u.u)}"><span><b>${esc(u.u)}</b><small>${esc(u.name)} · ${roleName(u.role)}${u.active?'':' · disabled'}</small></span></label>`).join('')}
+ ${hasOwner?'':`<label class="uopt"><input type="radio" name="gu" value="${OWNER}"><span><b>${OWNER}</b><small>Create this administrator account</small></span></label>`}</div>
+ <form id="gf"><label for="g_p">New password</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm new password</label><input id="g_p2" type="password" required autocomplete="new-password"><button class="btn p" id="gbtn">Set password and sign in</button></form><button class="linkb" id="g_bk">Cancel</button>`);
+ $('g_bk').onclick=()=>location.reload();
+ $('gf').onsubmit=async e=>{e.preventDefault();const pick=G().querySelector('[name=gu]:checked');if(!pick)return gerr('Choose an account first.');const p=$('g_p').value;
+  if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');busy($('gbtn'),true);
+  let usr=U.find(x=>x.u===pick.value),created=false;
+  if(!usr){usr={u:OWNER,name:'Jayesh Tanna',role:'admin',active:true,created:new Date().toISOString(),last:null};U.push(usr);created=true}
+  usr.wrap=await wrapFor(p,SEC.raw);usr.active=true;usr.last=new Date().toISOString();await saveAuth();SEC.user=usr;await ensureMaster().catch(()=>{});
+  if(created)await audit('USER_CREATED',usr.u,'Administrator created with super password');await audit('PASSWORD_SUPER',usr.u,'Via forgot username');await audit('LOGIN',usr.u,'After super-password reset');enter()}}
 function showUnlock(){const u=SEC.user;gateShell('Locked',`Signed in as <b>${esc(u.name)}</b> (${roleName(u.role)}). Enter your password to continue.`,
  `<form id="gf"><input type="text" value="${esc(u.u)}" autocomplete="username" hidden><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Unlock</button></form><button class="linkb" id="g_sw">Sign out / switch user</button>`);
  setTimeout(()=>$('g_p')&&$('g_p').focus(),50);$('g_sw').onclick=logout;
@@ -1052,7 +1076,7 @@ function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / 
  M.innerHTML=`<div class="head"><div><h1>Settings &amp; users</h1><p>Signed in as ${esc(SEC.user.name)} (${roleName(SEC.user.role)}).</p></div></div>
  <div class="box"><h2>My password</h2><form id="cpw" class="grid"><input type="text" value="${esc(SEC.user.u)}" autocomplete="username" hidden>${adm?'':'<div><label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password" required></div>'}<div><label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password" required></div><div><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="cpb">Change password</button></div></div>
  ${adm?`<div class="box"><h2>Practitioner profile</h2><p class="note">Prints on every report header.</p><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
- <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td><div class="acts" style="margin:0">${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+ <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
  <h3 style="margin-top:18px">Add user</h3><form id="nu" class="grid"><div><label for="nu_n">Full name</label><input id="nu_n" required></div><div><label for="nu_u">Username</label><input id="nu_u" required autocapitalize="none"></div><div><label for="nu_r">Role</label><select id="nu_r"><option value="practitioner">Practitioner</option><option value="admin">Administrator</option></select></div><div><label for="nu_p">Temporary password</label><input id="nu_p" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="nub">Add user</button></div>
  <p class="note">Practitioners can create, view and print readings. Only administrators can delete readings, manage users, see the audit log, export or import backups and erase data.</p></div>
  <div class="box"><h2>Security</h2><div class="grid"><div><label for="alm">Auto-lock after inactivity</label><select id="alm">${[5,10,15,30,60].map(m=>`<option value="${m}" ${(SEC.auth.lockMin||15)==m?'selected':''}>${m} minutes</option>`).join('')}</select></div></div>
@@ -1066,9 +1090,11 @@ function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / 
  if(!adm)return;
  $('ssave').onclick=async()=>{const ch=F.filter(([k])=>s[k]!==$('s_'+k).value).map(([,l])=>l);F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist()){toast('Profile saved');audit('PROFILE_SAVED','',ch.join(', ')||'No changes')}};
  $('nub').onclick=async()=>{const n=$('nu_n').value.trim(),u=$('nu_u').value.trim().toLowerCase(),p=$('nu_p').value,r=$('nu_r').value;
-  if(!n||!/^[a-z0-9._-]{3,30}$/.test(u))return toast('Enter a name and a username (3–30 letters/numbers)');if(SEC.auth.users.some(x=>x.u===u))return toast('That username already exists');if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');
+  if(!n||!unOK(u))return toast('Enter a name and a username (3–60 characters, e-mail address allowed)');if(SEC.auth.users.some(x=>x.u===u))return toast('That username already exists');if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');
   SEC.auth.users.push({u,name:n,role:r,active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,SEC.raw)});await saveAuth();audit('USER_CREATED',u,`${n}, ${roleName(r)}`);toast('User added');settings()};
  M.querySelector('tbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=k=>SEC.auth.users.find(x=>x.u===k),admins=()=>SEC.auth.users.filter(x=>x.role==='admin'&&x.active).length;
+  if(d.rn)askText('Change username','New username for '+d.rn+' (an e-mail address is fine). The user signs in with this from now on.','New username',async v=>{v=v.trim().toLowerCase();if(!unOK(v))return toast('Username: 3–60 characters, e-mail address allowed');if(v===d.rn)return;if(find(v))return toast('That username already exists');
+   const u=find(d.rn);u.u=v;S.readings.forEach(r=>{if(r.createdBy===d.rn)r.createdBy=v;if(r.updatedBy===d.rn)r.updatedBy=v});await saveAuth();await persist();audit('USER_RENAMED',v,'Previously '+d.rn);toast('Username changed to '+v);renderWho();settings()},'email');
   if(d.rp)askText('Reset password','Set a new temporary password for '+d.rp+'. Tell the user to change it after signing in.','New password',async p=>{if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');find(d.rp).wrap=await wrapFor(p,SEC.raw);find(d.rp).active=true;await saveAuth();audit('PASSWORD_RESET',d.rp,'');toast('Password reset');settings()});
   if(d.tg){const u=find(d.tg);if(u.active&&u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');u.active=!u.active;saveAuth().then(()=>{audit(u.active?'USER_ENABLED':'USER_DISABLED',u.u,'');settings()})}
   if(d.du){const u=find(d.du);if(u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');askPw('Delete user?','User '+u.u+' will be removed. Their past audit entries remain.',async()=>{SEC.auth.users=SEC.auth.users.filter(x=>x.u!==u.u);await saveAuth();audit('USER_DELETED',u.u,u.name);settings()})}};
