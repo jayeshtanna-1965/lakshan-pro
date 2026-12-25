@@ -140,6 +140,41 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 <input type="file" id="importFile" accept="application/json" hidden>
 
 <script>
+/* CPU-only MediaPipe Face & Hand landmark pipeline (no WebGL). Runs the same .task models through TFLite-WASM. */
+(function(){
+const CPU={};
+const sig=x=>1/(1+Math.exp(-Math.max(-100,Math.min(100,x))));
+function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),f={};for(let p=0;p<u.length-30;p++){if(dv.getUint32(p,true)!==0x04034b50)continue;const cs=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),xl=dv.getUint16(p+28,true);const n=new TextDecoder().decode(u.subarray(p+30,p+30+nl));if(!/\.(tflite|binarypb)$/.test(n))continue;const s=p+30+nl+xl;f[n]=u.slice(s,s+cs);p=s+cs-1}return f}
+function anchors(S,strides){const a=[];let l=0;while(l<strides.length){let n=0,st=strides[l];while(l<strides.length&&strides[l]===st){n+=2;l++}const fm=Math.ceil(S/st);for(let y=0;y<fm;y++)for(let x=0;x<fm;x++)for(let k=0;k<n;k++)a.push([(x+.5)/fm,(y+.5)/fm])}return a}
+const A={face:anchors(128,[8,16,16,16]),palm:anchors(192,[8,16,16,16])};
+function canvas(S){const c=document.createElement('canvas');c.width=S;c.height=S;return[c,c.getContext('2d',{willReadFrequently:true})]}
+function toTensor(ctx,S,lo,hi){const d=ctx.getImageData(0,0,S,S).data,o=new Float32Array(S*S*3),k=(hi-lo)/255;for(let i=0,j=0;i<d.length;i+=4){o[j++]=d[i]*k+lo;o[j++]=d[i+1]*k+lo;o[j++]=d[i+2]*k+lo}return tf.tensor(o,[1,S,S,3])}
+function run(m,t){const r=m.predict(t);t.dispose();const arr=Array.isArray(r)?r:Object.values(r);const out=arr.map(x=>x.dataSync().slice());arr.forEach(x=>x.dispose());return out}
+function letterbox(img,S){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,s=Math.min(S/W,S/H),px=(S-W*s)/2,py=(S-H*s)/2;const[c,x]=canvas(S);x.fillStyle='#000';x.fillRect(0,0,S,S);x.drawImage(img,px,py,W*s,H*s);return{ctx:x,s,px,py,W,H}}
+function detect(model,img,S,anc,nk,lo,hi,minScore){const L=letterbox(img,S);const[reg,cls]=(()=>{const o=run(model,toTensor(L.ctx,S,lo,hi));return o[0].length>o[1].length?o:[o[1],o[0]]})();
+ const st=4+2*nk,c=[];for(let i=0;i<anc.length;i++){const sc=sig(cls[i]);if(sc<minScore)continue;const r=i*st,ax=anc[i][0],ay=anc[i][1];const cx=reg[r]/S+ax,cy=reg[r+1]/S+ay,w=reg[r+2]/S,h=reg[r+3]/S;const kp=[];for(let k=0;k<nk;k++)kp.push([reg[r+4+2*k]/S+ax,reg[r+5+2*k]/S+ay]);c.push({sc,b:[cx-w/2,cy-h/2,cx+w/2,cy+h/2],kp})}
+ if(!c.length)return null;c.sort((a,b)=>b.sc-a.sc);const top=c[0],iou=(a,b)=>{const ix=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])),iy=Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),I=ix*iy;return I/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-I)};
+ const cl=c.filter(d=>iou(d.b,top.b)>.3);let ws=0;const b=[0,0,0,0],kp=top.kp.map(()=>[0,0]);for(const d of cl){ws+=d.sc;for(let i=0;i<4;i++)b[i]+=d.b[i]*d.sc;d.kp.forEach((p,k)=>{kp[k][0]+=p[0]*d.sc;kp[k][1]+=p[1]*d.sc})}
+ const un=(x,y)=>[(x*S-L.px)/L.s,(y*S-L.py)/L.s];const b0=un(b[0]/ws,b[1]/ws),b1=un(b[2]/ws,b[3]/ws);return{sc:top.sc,box:[b0[0],b0[1],b1[0],b1[1]],kp:kp.map(p=>un(p[0]/ws,p[1]/ws)),W:L.W,H:L.H}}
+const normA=a=>a-2*Math.PI*Math.floor((a+Math.PI)/(2*Math.PI));
+function roi(d,i0,i1,target,scale,shiftY){const[x0,y0]=d.kp[i0],[x1,y1]=d.kp[i1];const rot=normA(target-Math.atan2(-(y1-y0),x1-x0));let w=d.box[2]-d.box[0],h=d.box[3]-d.box[1],cx=(d.box[0]+d.box[2])/2,cy=(d.box[1]+d.box[3])/2;
+ if(shiftY){cx+=-h*shiftY*Math.sin(rot);cy+=h*shiftY*Math.cos(rot)}const L=Math.max(w,h)*scale;return{cx,cy,w:L,h:L,rot}}
+function crop(img,r,S,lo,hi){const[c,x]=canvas(S);x.fillStyle='#000';x.fillRect(0,0,S,S);x.translate(S/2,S/2);x.scale(S/r.w,S/r.h);x.rotate(-r.rot);x.translate(-r.cx,-r.cy);x.drawImage(img,0,0);return toTensor(x,S,lo,hi)}
+function back(lm,n,S,r,W,H){const o=[],c=Math.cos(r.rot),s=Math.sin(r.rot);for(let i=0;i<n;i++){const dx=(lm[3*i]/S-.5)*r.w,dy=(lm[3*i+1]/S-.5)*r.h;o.push({x:(r.cx+dx*c-dy*s)/W,y:(r.cy+dx*s+dy*c)/H,z:lm[3*i+2]/S*r.w/W})}return o}
+let ready=null;const M={};
+CPU.init=function(base){return ready||(ready=(async()=>{
+ const T=base.tfl;tflite.setWasmPath(T+'wasm/');await tf.setBackend('cpu');
+ const get=async u=>{if(u instanceof Uint8Array)return unzip(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength));const r=await fetch(u);if(!r.ok)throw new Error('Could not download the AI model.');return unzip(await r.arrayBuffer())};
+ const[fz,hz]=await Promise.all([get(base.face),get(base.hand)]);
+ const ld=b=>tflite.loadTFLiteModel(b.buffer,{numThreads:1});
+ [M.fd,M.fl,M.hd,M.hl]=await Promise.all([ld(fz['face_detector.tflite']),ld(fz['face_landmarks_detector.tflite']),ld(hz['hand_detector.tflite']),ld(hz['hand_landmarks_detector.tflite'])]);
+ return true})().catch(e=>{ready=null;throw e}))};
+CPU.face=function(img){const d=detect(M.fd,img,128,A.face,6,-1,1,.4);if(!d)return null;const r=roi(d,0,1,0,1.5,0);const o=run(M.fl,crop(img,r,256,0,1));const lm=o.find(a=>a.length===1434);return back(lm,478,256,r,d.W,d.H)};
+CPU.hand=function(img){const d=detect(M.hd,img,192,A.palm,7,0,1,.4);if(!d)return null;const r=roi(d,0,2,Math.PI/2,2.6,-.5);const o=run(M.hl,crop(img,r,224,0,1));const lm=o.filter(a=>a.length===63);return back(lm[0],21,224,r,d.W,d.H)};
+window.CPUAI=CPU})();
+
+</script>
+<script>
 {
 /* ---------------- Knowledge data ---------------- */
 const TN={L:'Leadership',I:'Intellect',E:'Emotional warmth',C:'Creativity',P:'Practicality',M:'Communication',V:'Vitality',S:'Intuition'};
@@ -208,6 +243,18 @@ function tv(){return tvP||(tvP=(async()=>{let local=false;if(location.protocol!=
  try{return{...await load(CDN),local:false}}catch(e){tvP=null;throw new Error('Could not load the AI engine. Check the internet connection and reload.')}})())}
 async function model(name,local){if(local){if(!VF[name]&&!dec[name])await loadJS(TV.dir+name+'.js');return bytes(name)}
  const r=await fetch('https://cdn.jsdelivr.net/npm/'+TV.models+'/'+name+'.task');if(!r.ok)throw new Error('Could not download the AI model.');return new Uint8Array(await r.arrayBuffer())}
+/* No-WebGL fallback: same MediaPipe models run on TFLite-WASM (pure CPU) when the browser has no WebGL */
+const TFL={core:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.9.0/dist/tf-core.min.js',cpu:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-cpu@4.9.0/dist/tf-backend-cpu.min.js',tfl:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.10/'};
+let cpuMode=null,cpuP=null,locP=null;
+const glOK=()=>{try{const c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}};
+const glErr=e=>/activeTexture|webgl|opengl|getContext|gl context|texture|canvas/i.test(String(e&&(e.message||e)));
+const useCPU=()=>{if(cpuMode===null)cpuMode=!glOK();return cpuMode};
+const isLocal=()=>locP||(locP=(async()=>{if(location.protocol==='file:')return false;try{const r=await fetch(TV.dir+'vision_bundle.mjs',{method:'HEAD',cache:'no-store'});return r.ok&&!/html/i.test(r.headers.get('content-type')||'')}catch(e){return false}})());
+function cpuAI(){return cpuP||(cpuP=(async()=>{try{if(!window.tf)await loadJS(TFL.core);if(!tf.findBackend||!tf.findBackend('cpu'))await loadJS(TFL.cpu);if(!window.tflite)await loadJS(TFL.tfl+'dist/tf-tflite.min.js');
+ const L=await isLocal();await CPUAI.init({tfl:TFL.tfl,face:L?await model('face_landmarker',true):'https://cdn.jsdelivr.net/npm/'+TV.models+'/face_landmarker.task',hand:L?await model('hand_landmarker',true):'https://cdn.jsdelivr.net/npm/'+TV.models+'/hand_landmarker.task'});return CPUAI}
+ catch(e){cpuP=null;throw new Error('Could not load the AI engine. Check the internet connection and reload.')}})())}
+async function faceLM(img){if(!useCPU()){try{const f=await getFace();const r=f.detect(img);return r.faceLandmarks&&r.faceLandmarks[0]}catch(e){if(!glErr(e))throw e;cpuMode=true}}return (await cpuAI()).face(img)}
+async function handLM(img){if(!useCPU()){try{const h=await getHands();const r=h.detect(img);return r.landmarks&&r.landmarks[0]}catch(e){if(!glErr(e))throw e;cpuMode=true}}return (await cpuAI()).hand(img)}
 async function getFace(){if(face)return face;const T=await tv();face=await T.mod.FaceLandmarker.createFromOptions(T.fs,{baseOptions:{modelAssetBuffer:await model('face_landmarker',T.local),delegate:'CPU'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4});return face}
 async function getHands(){if(hands)return hands;const T=await tv();hands=await T.mod.HandLandmarker.createFromOptions(T.fs,{baseOptions:{modelAssetBuffer:await model('hand_landmarker',T.local),delegate:'CPU'},runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4});return hands}
 const imgOf=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
@@ -269,8 +316,8 @@ function faceFeatures(lm,W,H){
  const warn=[];if(yaw>0.22)warn.push('Face is turned to one side – use a straight front photo for accurate results.');
  return{sel:S,metrics:m,warn,landmarks:lm.map(p=>[p.x,p.y])}}
 
-async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=f.detect(img);
- const lm=r.faceLandmarks&&r.faceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
+async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);
+ const lm=await faceLM(img);if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
  const out=faceFeatures(lm,img.naturalWidth,img.naturalHeight);out.adv=faceAdvanced(lm,img);const pr=faceProfile(out.metrics,out.adv);out.sel=pr.sel;Object.assign(out.adv,{traits:pr.traits,regions:pr.regions,raw:pr.raw,earsVisible:pr.earsVisible});return out})}
 
 /* ---------------- Advanced physiognomy (Samudrika Shastra + Chinese Mian Xiang) ---------------- */
@@ -580,8 +627,8 @@ function palmFeatures(lm,img){
  if(p95<0.04)warn.push('Palm lines look faint – use brighter, even light without shadows.');
  return{sel:S,metrics:{palmRatio,fingerRatio,thumbRatio,heart:out.heart,head:out.head,life:out.life,fateCoverage:fc,sunCoverage:sc,lineThreshold:TH},strokes,warn,landmarks:lm.map(p=>[p.x,p.y])}}
 
-async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=h.detect(img);
- const lm=r.landmarks&&r.landmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
+async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);
+ const lm=await handLM(img);if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
  return palmFeatures(lm,img)})}
 return{analyseFace,analysePalm,PALACES,ELEMENTS,setRef,REF,METRICS}})();
 
