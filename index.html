@@ -195,28 +195,21 @@ const LINES=[['Life','#22c55e'],['Head','#3b82f6'],['Heart','#ef4444'],['Fate','
    Face: MediaPipe Face Mesh (478 landmarks) -> proportions -> feature classes
    Palm: MediaPipe Hands (21 landmarks) -> hand shape + crease tracing on the image  */
 const AI=(()=>{
-const MP={face:{pkg:'@mediapipe/face_mesh@0.4.1633559619',dir:'mp/face_mesh/',js:'face_mesh.js',probe:'face_mesh.js'},
-          hands:{pkg:'@mediapipe/hands@0.4.1675469240',dir:'mp/hands/',js:'hands.js',probe:'hands.js'}};
-const bases={};let face=null,hands=null,queue=Promise.resolve();
-/* Model binaries are shipped inside pack.js (base64) and served to the model loaders from memory */
+/* MediaPipe Tasks (CPU) – runs on any computer, no WebGL / graphics acceleration needed */
+const TV={ver:'0.10.14',models:'ptmaker-vision-models@1.1.0',dir:'mp/tv/'};
+let face=null,hands=null,queue=Promise.resolve(),tvP=null;
 const VF=window.__VF=window.__VF||{},dec={};
-const vkey=u=>{u=String(u&&u.url||u||'');for(const k in VF)if(u===k||u.endsWith('/'+k))return k;return null};
-const bytes=k=>{if(dec[k])return dec[k];const b=atob(VF[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return dec[k]=a};
-const _f=window.fetch;window.fetch=function(u){const k=vkey(u);if(k)return Promise.resolve(new Response(bytes(k).slice().buffer,{status:200,headers:{'Content-Type':'application/octet-stream'}}));return _f.apply(this,arguments)};
-const _X=window.XMLHttpRequest;window.XMLHttpRequest=function(){const x=new _X();let k=null;const o=x.open,sd=x.send;
- x.open=function(m,u){k=vkey(u);if(!k)return o.apply(x,arguments)};
- x.send=function(){if(!k)return sd.apply(x,arguments);const buf=bytes(k).slice().buffer,ev={loaded:buf.byteLength,total:buf.byteLength,lengthComputable:true,target:x};
-  Object.defineProperty(x,'status',{value:200});Object.defineProperty(x,'readyState',{value:4});Object.defineProperty(x,'response',{value:buf});
-  setTimeout(()=>{x.onprogress&&x.onprogress(ev);x.onreadystatechange&&x.onreadystatechange(ev);x.onload&&x.onload(ev)},0)};return x};
-async function base(k){if(bases[k])return bases[k];const m=MP[k];let b='https://cdn.jsdelivr.net/npm/'+m.pkg+'/';
- try{if(location.protocol!=='file:'){const r=await fetch(m.dir+m.probe,{method:'HEAD',cache:'no-store'});if(r.ok)b=m.dir}}catch(e){}
- return bases[k]=b}
+const bytes=k=>{if(dec[k])return dec[k];const b=atob(VF[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);delete VF[k];return dec[k]=a};
 const loadJS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the AI model. Check the internet connection.'));document.head.appendChild(s)});
-async function getFace(){if(face)return face;const b=await base('face');if(!window.FaceMesh){if(b===MP.face.dir)await loadJS(b+'pack.js');await loadJS(b+MP.face.js)}
- const f=new FaceMesh({locateFile:x=>b+x});f.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.4,minTrackingConfidence:.4});await f.initialize();return face=f}
-async function getHands(){if(hands)return hands;const b=await base('hands');if(!window.Hands){if(b===MP.hands.dir)await loadJS(b+'pack.js');await loadJS(b+MP.hands.js)}
- const h=new Hands({locateFile:x=>b+x});h.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});await h.initialize();return hands=h}
-const run=(inst,img)=>new Promise((res,rej)=>{inst.reset&&inst.reset();inst.onResults(res);inst.send({image:img}).catch(rej)});
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+TV.ver+'/';
+function tv(){return tvP||(tvP=(async()=>{let local=false;if(location.protocol!=='file:'){try{const r=await fetch(TV.dir+'vision_bundle.mjs',{method:'HEAD',cache:'no-store'});local=r.ok&&!/html/i.test(r.headers.get('content-type')||'')}catch(e){}}
+ const load=async b=>{const mod=await import(b+'vision_bundle.mjs');return{mod,fs:await mod.FilesetResolver.forVisionTasks(b+'wasm')}};
+ try{if(local)return{...await load(new URL(TV.dir,location.href).href),local:true}}catch(e){}
+ try{return{...await load(CDN),local:false}}catch(e){tvP=null;throw new Error('Could not load the AI engine. Check the internet connection and reload.')}})())}
+async function model(name,local){if(local){if(!VF[name]&&!dec[name])await loadJS(TV.dir+name+'.js');return bytes(name)}
+ const r=await fetch('https://cdn.jsdelivr.net/npm/'+TV.models+'/'+name+'.task');if(!r.ok)throw new Error('Could not download the AI model.');return new Uint8Array(await r.arrayBuffer())}
+async function getFace(){if(face)return face;const T=await tv();face=await T.mod.FaceLandmarker.createFromOptions(T.fs,{baseOptions:{modelAssetBuffer:await model('face_landmarker',T.local),delegate:'CPU'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4});return face}
+async function getHands(){if(hands)return hands;const T=await tv();hands=await T.mod.HandLandmarker.createFromOptions(T.fs,{baseOptions:{modelAssetBuffer:await model('hand_landmarker',T.local),delegate:'CPU'},runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4});return hands}
 const imgOf=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 const serial=fn=>(queue=queue.then(fn,fn));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -276,8 +269,8 @@ function faceFeatures(lm,W,H){
  const warn=[];if(yaw>0.22)warn.push('Face is turned to one side – use a straight front photo for accurate results.');
  return{sel:S,metrics:m,warn,landmarks:lm.map(p=>[p.x,p.y])}}
 
-async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=await run(f,img);
- const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
+async function analyseFace(src){return serial(async()=>{const img=await imgOf(src);const f=await getFace();const r=f.detect(img);
+ const lm=r.faceLandmarks&&r.faceLandmarks[0];if(!lm)throw new Error('No face found. Use a clear, front-facing photo with good light.');
  const out=faceFeatures(lm,img.naturalWidth,img.naturalHeight);out.adv=faceAdvanced(lm,img);const pr=faceProfile(out.metrics,out.adv);out.sel=pr.sel;Object.assign(out.adv,{traits:pr.traits,regions:pr.regions,raw:pr.raw,earsVisible:pr.earsVisible});return out})}
 
 /* ---------------- Advanced physiognomy (Samudrika Shastra + Chinese Mian Xiang) ---------------- */
@@ -587,8 +580,8 @@ function palmFeatures(lm,img){
  if(p95<0.04)warn.push('Palm lines look faint – use brighter, even light without shadows.');
  return{sel:S,metrics:{palmRatio,fingerRatio,thumbRatio,heart:out.heart,head:out.head,life:out.life,fateCoverage:fc,sunCoverage:sc,lineThreshold:TH},strokes,warn,landmarks:lm.map(p=>[p.x,p.y])}}
 
-async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=await run(h,img);
- const lm=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
+async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);const h=await getHands();const r=h.detect(img);
+ const lm=r.landmarks&&r.landmarks[0];if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
  return palmFeatures(lm,img)})}
 return{analyseFace,analysePalm,PALACES,ELEMENTS,setRef,REF,METRICS}})();
 
@@ -869,7 +862,7 @@ function padHTML(id,title){return `<div><h3>${title}</h3><div class="pad" id="${
 const ov={zones:false,map:false,sym:false,pts:false};
 function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
-async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 12 MB, once per visit).','busy');
+async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 15 MB, once per visit).','busy');
  try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();audit('AI_FACE',(cur.id||'new reading')+' · '+(cur.client.name||''),`${Object.keys(r.sel).length} features; photo quality ${r.adv.quality}/100`);
   st('face',`${Object.keys(r.sel).length} of ${FACE.length} features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus feature-by-feature reading, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
