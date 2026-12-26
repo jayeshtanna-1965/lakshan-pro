@@ -138,7 +138,10 @@ nav button{display:flex;align-items:center;gap:10px}nav .ni{flex:none;opacity:.8
 .side-foot{display:grid;gap:8px}.side-foot span{color:var(--ink);font-size:14px}.side-foot small{display:block;color:var(--mut);font-size:12px}.side-foot .chip{justify-content:center}
 .cam{position:fixed;inset:0;background:#000d;z-index:10;display:grid;place-items:center;padding:12px}.camc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(720px,100%);max-height:100%;overflow:auto}
 .camh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.camh span{color:var(--mut);font-size:13px}
-.camv{position:relative;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;aspect-ratio:4/3;max-height:65vh}.camv video{width:100%;height:100%;object-fit:contain;display:block}.camv video.mir{transform:scaleX(-1)}
+.camv{position:relative;background:#000;border-radius:12px;overflow:hidden;margin:0 auto;width:100%;height:50vh}.camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}.camv video.mir,.camv video.mir+svg{transform:scaleX(-1)}
+.camhint{margin:8px 0 0;font-size:14px;color:#e6b35a;min-height:1.3em;text-align:center}.camhint.good{color:var(--acc2);font-weight:600}
+@media(max-width:600px){.cam{padding:0}.camc{border-radius:0;height:100%;padding:12px;display:flex;flex-direction:column}.camc .acts{margin-top:auto}}
+.camv .camcd{inset:0;display:grid;place-items:center;pointer-events:none}
 .camg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camcd{position:absolute;font:600 72px Marcellus,serif;color:#fff;text-shadow:0 2px 12px #000}
 .qbar{display:flex;flex-wrap:wrap;gap:6px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mut);margin:0 0 14px}.qbar b{color:var(--ink)}.qbar em{font-style:normal;color:var(--acc2);font-weight:600}.qbar em.bad{color:var(--bad)}
 .warnrow td{color:#e6b35a}.btn:disabled{opacity:.6;cursor:wait}
@@ -658,7 +661,7 @@ function palmFeatures(lm,img){
 async function analysePalm(src){return serial(async()=>{const img=await imgOf(src);
  const lm=await handLM(img);if(!lm)throw new Error('No hand found. Show the full open palm with fingers spread, in good light.');
  return palmFeatures(lm,img)})}
-return{analyseFace,analysePalm,PALACES,ELEMENTS,setRef,REF,METRICS}})();
+return{analyseFace,analysePalm,faceCheck:c=>faceLM(c),PALACES,ELEMENTS,setRef,REF,METRICS}})();
 
 /* ---------------- Storage (encrypted) ---------------- */
 const BLANK_SETTINGS=()=>({name:'',title:'Face Reading & Palmistry Consultant',phone:'',email:'',addr:''});
@@ -923,7 +926,7 @@ function wizard(){
  M.querySelector('.steps').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.s)};
  $('prev').onclick=()=>show(Math.max(0,step-1));$('next').onclick=()=>show(Math.min(3,step+1));
  $('save').onclick=save;show(step)}
-function show(i){step=i;if(i===2&&Object.keys(cur.palmAI||{}).length)pickPalm();for(let k=0;k<4;k++)$('p'+k).style.display=k===i?'':'none';
+function show(i){const moved=step!==i;step=i;if(moved)requestAnimationFrame(()=>scrollTo({top:0,behavior:'auto'}));if(i===2&&Object.keys(cur.palmAI||{}).length)pickPalm();for(let k=0;k<4;k++)$('p'+k).style.display=k===i?'':'none';
  M.querySelectorAll('.steps button').forEach((b,k)=>b.classList.toggle('on',k===i));
  $('prev').style.visibility=i?'visible':'hidden';$('next').style.display=i<3?'':'none';
  if(i===3){paneReport();if(cur.id)audit('REPORT_VIEWED',cur.id+' · '+cur.client.name,'')}snap()}
@@ -1019,26 +1022,54 @@ async function qConsume(id){qSync();if(!QN.has(id))return true;const kind=id==='
  if(charge&&!(await useQuota(kind,(cur.client.name||'')+(id==='face'?'':' · '+(id==='palmL'?'left':'right')+' palm')))){return false}QC.add(id);quotaBar();return true}
 function quotaBar(){const el=$('qbar');if(!el)return;if(isAdmin()){el.hidden=true;return}const f=quota('face'),p=quota('palm');if(f.unl&&p.unl){el.hidden=true;return}el.hidden=false;
  const one=(k,q)=>`<span><b>${k}</b> ${q.unl?'unlimited':`<em class="${q.left?'':'bad'}">${q.left} left</em> (${q.used} of ${q.lim} used ${PER[q.per]})`}</span>`;el.innerHTML='Your reading allowance: '+one('Face',f)+one('Palm',p)}
-function openCam(facing,isFace){return new Promise(res=>{let stream=null,mode=facing,done=false;
+function openCam(facing,isFace){return new Promise(res=>{let stream=null,mode=facing,done=false,timer=null,okSince=0,busyChk=false;
  const ov=document.createElement('div');ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Camera');
  ov.innerHTML=`<div class="camc"><div class="camh"><b>${isFace?'Face photo':'Palm photo'}</b><span id="cam_msg">Starting camera…</span></div>
-  <div class="camv"><video id="cam_v" playsinline muted autoplay></video>${isFace?'<svg class="camg" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="62" rx="30" ry="40" fill="none" stroke="#d9925f" stroke-width=".8" stroke-dasharray="3 2"/><line x1="22" y1="52" x2="78" y2="52" stroke="#5fb8a3" stroke-width=".4" stroke-dasharray="2 2"/></svg>':'<svg class="camg" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="18" y="12" width="64" height="106" rx="14" fill="none" stroke="#d9925f" stroke-width=".8" stroke-dasharray="3 2"/></svg>'}<div class="camcd" id="cam_cd"></div></div>
-  <p class="note" style="margin:8px 0 0">${isFace?'Look straight at the camera, face inside the oval, eyes on the line. Hair off forehead and ears, even light, no glasses.':'Hold the open palm flat inside the frame, fingers slightly spread, good light, no shadows.'}</p>
+  <div class="camv" id="cam_box"><video id="cam_v" playsinline muted autoplay></video><svg class="camg" id="cam_g" aria-hidden="true"></svg><div class="camcd" id="cam_cd"></div></div>
+  <p class="camhint" id="cam_hint">${isFace?'Hold the phone at eye level, straight in front of the face.':'Hold the open palm flat inside the frame, fingers slightly spread, good light.'}</p>
+  ${isFace?'<label class="chk" style="margin:6px 0 0"><input type="checkbox" id="cam_auto" checked> Take the photo automatically when the face is straight</label>':''}
   <div class="acts"><button class="btn p" id="cam_shot" disabled>Capture</button><button class="btn" id="cam_t">3-sec timer</button><button class="btn" id="cam_sw">Switch camera</button><button class="btn" id="cam_x">Cancel</button></div></div>`;
- document.body.appendChild(ov);const v=ov.querySelector('#cam_v'),msg=ov.querySelector('#cam_msg');
- const stop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
- const end=r=>{if(done)return;done=true;stop();ov.remove();document.removeEventListener('keydown',key);res(r)};
+ document.body.appendChild(ov);document.body.style.overflow='hidden';
+ const v=ov.querySelector('#cam_v'),msg=ov.querySelector('#cam_msg'),hint=ov.querySelector('#cam_hint'),box=ov.querySelector('#cam_box'),g=ov.querySelector('#cam_g'),cd=ov.querySelector('#cam_cd');
+ const stop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(timer)};
+ const end=r=>{if(done)return;done=true;stop();removeEventListener('resize',fit);ov.remove();document.body.style.overflow='';document.removeEventListener('keydown',key);res(r)};
  const key=e=>{if(e.key==='Escape')end(null)};document.addEventListener('keydown',key);
+ // guide drawn in the video's own pixel space, so it lines up exactly with what the camera sees
+ let G=null;const fit=()=>{if(!G)return;const aw=ov.querySelector('.camc').clientWidth-32,ah=innerHeight*(innerWidth<600?0.58:0.62),k=Math.min(aw/G.W,ah/G.H);box.style.width=Math.round(G.W*k)+'px';box.style.height=Math.round(G.H*k)+'px'};addEventListener('resize',fit);
+ const guide=()=>{const W=v.videoWidth,H=v.videoHeight;if(!W)return;g.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const rx=Math.min(W,H)*(W<H?0.30:0.22),ry=rx*1.32,cx=W/2,cy=H*0.46;G={W,H,cx,cy,rx,ry};
+  g.innerHTML=isFace?`<defs><mask id="cm"><rect width="${W}" height="${H}" fill="#fff"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000"/></mask></defs><rect width="${W}" height="${H}" fill="#000" opacity=".35" mask="url(#cm)"/>
+   <ellipse id="cam_o" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#d9925f" stroke-width="${W/150}" stroke-dasharray="${W/40} ${W/70}"/>
+   <line x1="${cx-rx*0.8}" y1="${cy-ry*0.28}" x2="${cx+rx*0.8}" y2="${cy-ry*0.28}" stroke="#5fb8a3" stroke-width="${W/300}" stroke-dasharray="${W/80} ${W/80}"/><line x1="${cx}" y1="${cy-ry*0.95}" x2="${cx}" y2="${cy+ry*0.95}" stroke="#5fb8a3" stroke-width="${W/400}" stroke-dasharray="${W/80} ${W/80}" opacity=".7"/>`
+   :`<rect x="${W*0.17}" y="${H*0.07}" width="${W*0.66}" height="${H*0.86}" rx="${W*0.08}" fill="none" stroke="#d9925f" stroke-width="${W/150}" stroke-dasharray="${W/40} ${W/70}"/>`;fit()};
+ v.addEventListener('loadedmetadata',guide);v.addEventListener('resize',guide);
  const start=async()=>{stop();ov.querySelector('#cam_shot').disabled=true;msg.textContent='Starting camera…';
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:mode},width:{ideal:1920},height:{ideal:1080}},audio:false});
-   v.srcObject=stream;v.classList.toggle('mir',mode==='user');await v.play().catch(()=>{});msg.textContent='Ready';ov.querySelector('#cam_shot').disabled=false}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:mode},width:{ideal:1280},height:{ideal:1280}},audio:false});
+   v.srcObject=stream;v.classList.toggle('mir',mode==='user');await v.play().catch(()=>{});guide();msg.textContent='Ready';ov.querySelector('#cam_shot').disabled=false;if(isFace)timer=setInterval(check,450)}
   catch(e){const n=e&&e.name;msg.textContent=n==='NotAllowedError'?'Camera permission was blocked. Allow the camera from the lock icon in the address bar, then try again.':n==='NotFoundError'||n==='OverconstrainedError'?'No camera found on this device.':'Could not start the camera ('+(e&&e.message||n)+').';
    if(n==='NotFoundError'&&/Android|iPhone|iPad/i.test(navigator.userAgent))end('fallback')}};
- const shot=()=>{if(!v.videoWidth)return;const W=v.videoWidth,H=v.videoHeight,k=Math.min(1,1000/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');
-  if(mode==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);end(c.toDataURL('image/jpeg',.88))};
+ // live straightness check (face only): level eyes, facing forward, centred, right size
+ const sc=document.createElement('canvas');
+ const check=async()=>{if(busyChk||done||!G||!v.videoWidth||cd.textContent)return;busyChk=true;
+  try{const k=Math.min(1,480/Math.max(G.W,G.H));sc.width=Math.round(G.W*k);sc.height=Math.round(G.H*k);sc.getContext('2d').drawImage(v,0,0,sc.width,sc.height);
+   if(hint.dataset.l!=='1'){hint.textContent='Loading the face guide…';hint.dataset.l='1'}
+   const lm=await AI.faceCheck(sc);if(done)return;const o=ov.querySelector('#cam_o');let tip,ok=false;
+   if(!lm){tip='No face found – bring the face inside the oval.'}
+   else{const P=i=>({x:lm[i].x*G.W,y:lm[i].y*G.H}),L=P(33),R=P(263),N=P(1),cl=P(234),cr=P(454),top=P(10),chin=P(152);
+    const roll=Math.atan2(R.y-L.y,R.x-L.x)*180/Math.PI,fw=Math.hypot(cr.x-cl.x,cr.y-cl.y),mx=(cl.x+cr.x)/2,yaw=(N.x-mx)/fw,
+     fx=(cl.x+cr.x)/2,fy=(top.y+chin.y)/2,fh=chin.y-top.y,size=fw/(2*G.rx*0.62),off=Math.hypot(fx-G.cx,fy-(G.cy-G.ry*0.18))/G.rx,pitch=((N.y-top.y)/fh);
+    const rollA=Math.abs(roll>90?roll-180:roll<-90?roll+180:roll);
+    if(size<0.85)tip='Come a little closer.';else if(size>1.3)tip='Move the phone a little back.';else if(off>0.28)tip='Move the face to the centre of the oval.';
+    else if(rollA>4)tip='Keep the head level – do not tilt it to one side.';else if(Math.abs(yaw)>0.06)tip='Look straight at the camera – the face is turned sideways.';
+    else if(pitch<0.47)tip='Lower the chin slightly.';else if(pitch>0.66)tip='Raise the chin slightly.';else{tip='Perfect – face is straight. Hold still…';ok=true}}
+   hint.textContent=tip;hint.classList.toggle('good',ok);if(o){o.setAttribute('stroke',ok?'#5fb8a3':'#d9925f');o.setAttribute('stroke-dasharray',ok?'none':`${G.W/40} ${G.W/70}`)}
+   if(ok){if(!okSince)okSince=Date.now();if(ov.querySelector('#cam_auto')&&ov.querySelector('#cam_auto').checked&&Date.now()-okSince>900){shot();return}}else okSince=0}
+  catch(e){hint.textContent=isFace?'Line up the face with the oval and the eye line, then tap Capture.':hint.textContent}finally{busyChk=false}};
+ const shot=()=>{if(!v.videoWidth||done)return;const W=v.videoWidth,H=v.videoHeight,k=Math.min(1,1000/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');
+  if(mode==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);end(c.toDataURL('image/jpeg',.9))};
  ov.querySelector('#cam_shot').onclick=shot;ov.querySelector('#cam_x').onclick=()=>end(null);
  ov.querySelector('#cam_sw').onclick=()=>{mode=mode==='user'?'environment':'user';start()};
- ov.querySelector('#cam_t').onclick=()=>{if(ov.querySelector('#cam_shot').disabled)return;const cd=ov.querySelector('#cam_cd');let n=3;cd.textContent=n;const t=setInterval(()=>{if(done)return clearInterval(t);n--;if(n>0)cd.textContent=n;else{clearInterval(t);cd.textContent='';shot()}},1000)};
+ ov.querySelector('#cam_t').onclick=()=>{if(ov.querySelector('#cam_shot').disabled)return;let n=3;cd.textContent=n;const t=setInterval(()=>{if(done)return clearInterval(t);n--;if(n>0)cd.textContent=n;else{clearInterval(t);cd.textContent='';shot()}},1000)};
  start()})}
 function setupPad(id,pd,side){quotaBar();const box=$(id+'_box');let img=null,col=LINES[0][1],drawing=null;
  const get=()=>id==='face'?cur.faceImg:pd.img;
