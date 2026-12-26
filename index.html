@@ -117,6 +117,7 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .camh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.camh span{color:var(--mut);font-size:13px}
 .camv{position:relative;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;aspect-ratio:4/3;max-height:65vh}.camv video{width:100%;height:100%;object-fit:contain;display:block}.camv video.mir{transform:scaleX(-1)}
 .camg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camcd{position:absolute;font:600 72px Marcellus,serif;color:#fff;text-shadow:0 2px 12px #000}
+.qbar{display:flex;flex-wrap:wrap;gap:6px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mut);margin:0 0 14px}.qbar b{color:var(--ink)}.qbar em{font-style:normal;color:var(--acc2);font-weight:600}.qbar em.bad{color:var(--bad)}
 .warnrow td{color:#e6b35a}.btn:disabled{opacity:.6;cursor:wait}
 .tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
 .advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
@@ -662,6 +663,14 @@ const pwOK=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
 const roleName=r=>r==='admin'?'Administrator':'Practitioner';
 const isAdmin=()=>SEC.user&&SEC.user.role==='admin';
 async function saveAuth(){await kvPut('auth',SEC.auth)}
+/* Reading limits for non-administrator users */
+const PER={total:'in total',month:'per month',day:'per day'};
+const perKey=per=>{const d=today();return per==='day'?d:per==='month'?d.slice(0,7):'all'};
+function usage(u){const L=u.lim||{},k=perKey(L.per||'month');if(!u.use||u.use.p!==k)u.use={p:k,face:0,palm:0};return u.use}
+function quota(kind,u=SEC.user){if(!u||u.role==='admin')return{unl:true};const L=u.lim||{},lim=L[kind];if(lim==null||lim==='')return{unl:true};const used=usage(u)[kind]||0;return{unl:false,lim:+lim,used,left:Math.max(0,+lim-used),per:L.per||'month'}}
+const qText=(kind,u)=>{const q=quota(kind,u);return q.unl?'Unlimited':`${q.used} of ${q.lim} used ${PER[q.per]}`};
+async function useQuota(kind,what){const u=SEC.user;const q=quota(kind,u);if(q.unl)return true;if(q.left<=0)return false;const real=SEC.auth.users.find(x=>x.u===u.u)||u;usage(real)[kind]++;if(real!==u)u.use=real.use;await saveAuth();audit('QUOTA_USED',u.u,`${kind==='face'?'Face':'Palm'} reading ${q.used+1} of ${q.lim} ${PER[q.per]}${what?' · '+what:''}`);return true}
+const qMsg=kind=>{const q=quota(kind);return `${kind==='face'?'Face':'Palm'} reading limit reached (${q.lim} ${PER[q.per]}). Please contact the administrator.`};
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
@@ -682,7 +691,7 @@ function audit(a,t,d,anon){auditQ=auditQ.then(async()=>{if(!SEC.key)return;const
  e.h=await aHash(e);L.push(e);await kvPut('audit_enc',await aesEnc(SEC.key,enc.encode(JSON.stringify(L))))}).catch(()=>{});return auditQ}
 async function verifyAudit(){let p='GENESIS';for(const e of SEC.audit){if(e.p!==p||await aHash(e)!==e.h)return e.i;p=e.h}return 0}
 async function preauth(entry){const L=(await kvGet('preauth'))||[];L.push({...entry,ts:new Date().toISOString()});await kvPut('preauth',L.slice(-200))}
-const ACT={SETUP:'System set up',LOGIN:'Signed in',LOGIN_FAILED:'Failed sign-in',LOGOUT:'Signed out',LOCK:'Locked screen',AUTO_LOCK:'Auto-locked (inactivity)',UNLOCK:'Unlocked',
+const ACT={QUOTA_SET:'Reading limits changed',QUOTA_USED:'Reading allowance used',SETUP:'System set up',LOGIN:'Signed in',LOGIN_FAILED:'Failed sign-in',LOGOUT:'Signed out',LOCK:'Locked screen',AUTO_LOCK:'Auto-locked (inactivity)',UNLOCK:'Unlocked',
  READING_CREATED:'Reading created',READING_UPDATED:'Reading updated',READING_OPENED:'Reading opened',READING_DELETED:'Reading deleted',FOLLOWUP_STARTED:'Follow-up started',
  REPORT_VIEWED:'Report viewed',REPORT_PRINTED:'Report printed / PDF',REPORT_COPIED:'Report text copied',PHOTO_UPLOADED:'Photo uploaded',PHOTO_REMOVED:'Photo removed',
  AI_FACE:'AI face analysis',AI_PALM:'AI palm analysis',PROFILE_SAVED:'Practitioner profile changed',BACKUP_EXPORTED:'Backup exported',BACKUP_IMPORTED:'Backup imported',DATA_ERASED:'All readings erased',
@@ -832,7 +841,7 @@ const STEPS=['Client details','Face reading','Palm reading','Report'];
 function wizard(){
  M.innerHTML=`<div class="head"><div><h1>${cur.id?'Edit reading '+esc(cur.id):'New reading'}</h1><p>Complete each step; the report builds itself from your selections.</p></div>
  <div class="acts noprint" style="margin:0"><button class="btn p" id="save">Save reading</button></div></div>
- <div class="steps">${STEPS.map((s,i)=>`<button data-s="${i}"><small>Step ${i+1}</small><b>${s}</b></button>`).join('')}</div>
+ <p class="qbar" id="qbar" hidden></p><div class="steps">${STEPS.map((s,i)=>`<button data-s="${i}"><small>Step ${i+1}</small><b>${s}</b></button>`).join('')}</div>
  <div id="p0" class="box"></div><div id="p1" class="box"></div><div id="p2" class="box"></div><div id="p3"></div>
  <div class="acts noprint"><button class="btn" id="prev">Back</button><button class="btn p" id="next">Next</button></div>`;
  paneClient();paneFeat('p1',FACE,'face');paneFeat('p2',PALM,'palm');
@@ -915,17 +924,25 @@ const ov={zones:false,map:false,sym:false,pts:false};
 function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
 async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 15 MB, once per visit).','busy');
- try{const r=await AI.analyseFace(cur.faceImg);cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();audit('AI_FACE',(cur.id||'new reading')+' · '+(cur.client.name||''),`${Object.keys(r.sel).length} features; photo quality ${r.adv.quality}/100`);
+ try{const r=await AI.analyseFace(cur.faceImg);if(!(await qConsume('face'))){st('face',qMsg('face'),'err');return}cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();audit('AI_FACE',(cur.id||'new reading')+' · '+(cur.client.name||''),`${Object.keys(r.sel).length} features; photo quality ${r.adv.quality}/100`);
   st('face',`${Object.keys(r.sel).length} of ${FACE.length} features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus feature-by-feature reading, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
 async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
- try{const r=await AI.analysePalm(pd.img);pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};audit('AI_PALM',(cur.id||'new reading')+' · '+(cur.client.name||''),(side==='L'?'Left':'Right')+' palm; '+r.strokes.length+' lines traced');draw&&draw();pickPalm();
+ try{const r=await AI.analysePalm(pd.img);if(!(await qConsume(id))){st(id,qMsg('palm'),'err');return}pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};audit('AI_PALM',(cur.id||'new reading')+' · '+(cur.client.name||''),(side==='L'?'Left':'Right')+' palm; '+r.strokes.length+' lines traced');draw&&draw();pickPalm();
   const found=Object.keys(LN).filter(k=>r.sel[k]&&!(k==='fate'&&r.sel[k][0]===4)&&!(k==='sun'&&r.sel[k][0]===2));
   const dom=cur.client.hand==='Left'?'L':'R';
   st(id,`Hand shape measured; lines traced: ${found.join(', ')||'none clear'}.${side!==dom&&cur.palmAI[dom]?' The reading uses the dominant hand.':''} ${r.warn.join(' ')}`,r.warn.length?'warn':'ok')}
  catch(e){st(id,e.message||'Analysis failed','err')}}
 function pickPalm(){const d=cur.client.hand==='Left'?'L':'R';const p=cur.palmAI[d]||cur.palmAI[d==='L'?'R':'L'];if(p)applyAI('palm',p.sel);else{clearAI('palm');syncFeat('palm')}showPalmMx()}
 
+/* quota state for the reading in progress: face counts per new photo; palms count once per reading (both hands), again only if a hand photo is replaced */
+let QR=null,QN=new Set(),QC=new Set();
+function qSync(){if(QR!==cur){QR=cur;QN=new Set();QC=new Set()}}
+function needQ(id){qSync();if(id==='face')return true;const pc=[...QC].filter(x=>x!=='face');return !pc.length||QC.has(id)}
+async function qConsume(id){qSync();if(!QN.has(id))return true;const kind=id==='face'?'face':'palm';const pc=[...QC].filter(x=>x!=='face');const charge=id==='face'||!pc.length||QC.has(id);QN.delete(id);
+ if(charge&&!(await useQuota(kind,(cur.client.name||'')+(id==='face'?'':' · '+(id==='palmL'?'left':'right')+' palm')))){return false}QC.add(id);quotaBar();return true}
+function quotaBar(){const el=$('qbar');if(!el)return;if(isAdmin()){el.hidden=true;return}const f=quota('face'),p=quota('palm');if(f.unl&&p.unl){el.hidden=true;return}el.hidden=false;
+ const one=(k,q)=>`<span><b>${k}</b> ${q.unl?'unlimited':`<em class="${q.left?'':'bad'}">${q.left} left</em> (${q.used} of ${q.lim} used ${PER[q.per]})`}</span>`;el.innerHTML='Your reading allowance: '+one('Face',f)+one('Palm',p)}
 function openCam(facing,isFace){return new Promise(res=>{let stream=null,mode=facing,done=false;
  const ov=document.createElement('div');ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Camera');
  ov.innerHTML=`<div class="camc"><div class="camh"><b>${isFace?'Face photo':'Palm photo'}</b><span id="cam_msg">Starting camera…</span></div>
@@ -947,7 +964,7 @@ function openCam(facing,isFace){return new Promise(res=>{let stream=null,mode=fa
  ov.querySelector('#cam_sw').onclick=()=>{mode=mode==='user'?'environment':'user';start()};
  ov.querySelector('#cam_t').onclick=()=>{if(ov.querySelector('#cam_shot').disabled)return;const cd=ov.querySelector('#cam_cd');let n=3;cd.textContent=n;const t=setInterval(()=>{if(done)return clearInterval(t);n--;if(n>0)cd.textContent=n;else{clearInterval(t);cd.textContent='';shot()}},1000)};
  start()})}
-function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1],drawing=null;
+function setupPad(id,pd,side){quotaBar();const box=$(id+'_box');let img=null,col=LINES[0][1],drawing=null;
  const get=()=>id==='face'?cur.faceImg:pd.img;
  const draw=()=>{const src=get();if(!src){box.innerHTML='<div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div>';return}
   let cv=box.querySelector('canvas');if(!cv){box.innerHTML='';cv=document.createElement('canvas');box.appendChild(cv);bind(cv)}
@@ -960,10 +977,10 @@ function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1
   cv.onpointermove=e=>{if(!drawing)return;drawing.p.push(pt(e));draw()};
   cv.onpointerup=cv.onpointercancel=()=>{drawing=null;snap()}};
  const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
- const useImg=(d,how)=>{if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();audit(how==='camera'?'PHOTO_CAPTURED':'PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),(id==='face'?'Face':id==='palmL'?'Left palm':'Right palm')+(how==='camera'?' (camera)':''));analyse_()};
- const onFile=how=>async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);e.target.value='';useImg(d,how)};
+ const useImg=(d,how)=>{const kind=id==='face'?'face':'palm';if(needQ(id)&&quota(kind).left<=0&&!quota(kind).unl){st(id,qMsg(kind),'err');return toast(qMsg(kind))}QN.add(id);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();audit(how==='camera'?'PHOTO_CAPTURED':'PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),(id==='face'?'Face':id==='palmL'?'Left palm':'Right palm')+(how==='camera'?' (camera)':''));analyse_()};
+ const onFile=how=>async e=>{const f=e.target.files[0];if(!f)return;{const kind=id==='face'?'face':'palm';if(needQ(id)&&!quota(kind).unl&&quota(kind).left<=0){e.target.value='';st(id,qMsg(kind),'err');return toast(qMsg(kind))}}st(id,'Preparing photo…','busy');const d=await readImg(f);e.target.value='';useImg(d,how)};
  $(id+'_file').onchange=onFile('upload');$(id+'_capf').onchange=onFile('camera');
- $(id+'_cam').onclick=async()=>{if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!window.isSecureContext)return $(id+'_capf').click();
+ $(id+'_cam').onclick=async()=>{{const kind=id==='face'?'face':'palm';if(needQ(id)&&!quota(kind).unl&&quota(kind).left<=0){st(id,qMsg(kind),'err');return toast(qMsg(kind))}}if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!window.isSecureContext)return $(id+'_capf').click();
   const d=await openCam(id==='face'?'user':'environment',id==='face');if(d==='fallback')return $(id+'_capf').click();if(d)useImg(d,'camera')};
  $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
  $(id+'_del').onclick=()=>{audit('PHOTO_REMOVED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
@@ -1155,11 +1172,21 @@ function kb(){M.innerHTML=`<div class="head"><div><h1>Knowledge base</h1><p>Ever
   $('kbb').innerHTML=h||'<p class="note">Nothing matches.</p>'};$('kq').oninput=draw;draw()}
 
 /* ---------------- Settings & users ---------------- */
+function setLimits(u){const L=u.lim||{},U=usage(u);$('mt').textContent='Reading limits – '+u.name;
+ $('mb').innerHTML=`<span>Leave a box empty for unlimited. Administrators are never limited.</span>
+ <div class="grid" style="margin-top:12px"><div><label for="ql_f">Face readings allowed</label><input id="ql_f" type="number" min="0" step="1" inputmode="numeric" value="${L.face??''}" placeholder="Unlimited"></div>
+ <div><label for="ql_p">Palm readings allowed</label><input id="ql_p" type="number" min="0" step="1" inputmode="numeric" value="${L.palm??''}" placeholder="Unlimited"></div></div>
+ <label for="ql_per" style="margin-top:10px">Limit period</label><select id="ql_per">${Object.entries(PER).map(([k,v])=>`<option value="${k}" ${(L.per||'month')===k?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>
+ <p class="note" style="margin:10px 0 0">Used so far: face ${U.face||0}, palm ${U.palm||0}.</p><label class="chk"><input type="checkbox" id="ql_r"> Reset used count to zero</label>`;
+ $('modal').style.display='grid';const close=()=>{$('modal').style.display='none';$('mb').textContent='';$('myes').textContent='Yes'};$('myes').textContent='Save limits';$('mno').onclick=close;
+ $('myes').onclick=async()=>{const v=x=>{const t=$(x).value.trim();if(t==='')return null;const n=Math.floor(+t);return isFinite(n)&&n>=0?n:NaN};const f=v('ql_f'),pa=v('ql_p');if(Number.isNaN(f)||Number.isNaN(pa))return toast('Enter whole numbers (0 or more), or leave empty for unlimited');
+  const per=$('ql_per').value,reset=$('ql_r').checked,oldPer=(u.lim||{}).per;u.lim={face:f,palm:pa,per};if(reset||oldPer!==per)u.use=null;usage(u);await saveAuth();close();
+  audit('QUOTA_SET',u.u,`Face ${f==null?'unlimited':f}, palm ${pa==null?'unlimited':pa} ${PER[per]}${reset?' · usage reset':''}`);toast('Limits saved for '+u.name);settings()}}
 function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
  M.innerHTML=`<div class="head"><div><h1>Settings &amp; users</h1><p>Signed in as ${esc(SEC.user.name)} (${roleName(SEC.user.role)}).</p></div></div>
  <div class="box"><h2>My password</h2><form id="cpw" class="grid"><input type="text" value="${esc(SEC.user.u)}" autocomplete="username" hidden>${adm?'':'<div><label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password" required></div>'}<div><label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password" required></div><div><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="cpb">Change password</button></div></div>
  ${adm?`<div class="box"><h2>Practitioner profile</h2><p class="note">Prints on every report header.</p><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
- <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+ <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Reading limit</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td>${u.role==='admin'?'<span class="note">Unlimited (administrator)</span>':`Face: ${qText('face',u)}<br>Palm: ${qText('palm',u)}`}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.role==='admin'?'':`<button class="btn" data-ql="${esc(u.u)}">Set limits</button>`}${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
  <h3 style="margin-top:18px">Add user</h3><form id="nu" class="grid"><div><label for="nu_n">Full name</label><input id="nu_n" required></div><div><label for="nu_u">Username</label><input id="nu_u" required autocapitalize="none"></div><div><label for="nu_r">Role</label><select id="nu_r"><option value="practitioner">Practitioner</option><option value="admin">Administrator</option></select></div><div><label for="nu_p">Temporary password</label><input id="nu_p" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="nub">Add user</button></div>
  <p class="note">Practitioners can create, view and print readings. Only administrators can delete readings, manage users, see the audit log, export or import backups and erase data.</p></div>
  <div class="box"><h2>Security</h2><div class="grid"><div><label for="alm">Auto-lock after inactivity</label><select id="alm">${[5,10,15,30,60].map(m=>`<option value="${m}" ${(SEC.auth.lockMin||15)==m?'selected':''}>${m} minutes</option>`).join('')}</select></div></div>
@@ -1178,6 +1205,7 @@ function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / 
  M.querySelector('tbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=k=>SEC.auth.users.find(x=>x.u===k),admins=()=>SEC.auth.users.filter(x=>x.role==='admin'&&x.active).length;
   if(d.rn)askText('Change username','New username for '+d.rn+' (an e-mail address is fine). The user signs in with this from now on.','New username',async v=>{v=v.trim().toLowerCase();if(!unOK(v))return toast('Username: 3–60 characters, e-mail address allowed');if(v===d.rn)return;if(find(v))return toast('That username already exists');
    const u=find(d.rn);u.u=v;S.readings.forEach(r=>{if(r.createdBy===d.rn)r.createdBy=v;if(r.updatedBy===d.rn)r.updatedBy=v});await saveAuth();await persist();audit('USER_RENAMED',v,'Previously '+d.rn);toast('Username changed to '+v);renderWho();settings()},'email');
+  if(d.ql)setLimits(find(d.ql));
   if(d.rp)askText('Reset password','Set a new temporary password for '+d.rp+'. Tell the user to change it after signing in.','New password',async p=>{if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');find(d.rp).wrap=await wrapFor(p,SEC.raw);find(d.rp).active=true;await saveAuth();audit('PASSWORD_RESET',d.rp,'');toast('Password reset');settings()});
   if(d.tg){const u=find(d.tg);if(u.active&&u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');u.active=!u.active;saveAuth().then(()=>{audit(u.active?'USER_ENABLED':'USER_DISABLED',u.u,'');settings()})}
   if(d.du){const u=find(d.du);if(u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');askPw('Delete user?','User '+u.u+' will be removed. Their past audit entries remain.',async()=>{SEC.auth.users=SEC.auth.users.filter(x=>x.u!==u.u);await saveAuth();audit('USER_DELETED',u.u,u.name);settings()})}};
