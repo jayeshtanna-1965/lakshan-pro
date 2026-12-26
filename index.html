@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12211f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lakshan Pro">
 <title>Lakshan Pro – Face and Palm Reading Studio</title>
 <meta name="claude:search" content="A password-protected professional face reading and palmistry consultation studio with in-browser AI and an audit log. Practitioners upload face and palm photos; the app detects facial proportions, hand shape and palm lines automatically, then builds a reading report with trait scores. Dark premium consulting software with client history, knowledge base and backups.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +44,22 @@ nav button{display:block;width:100%;text-align:left;background:none;border:0;bor
 nav button.on,nav button:hover{background:var(--card);color:var(--ink)}nav button.on{box-shadow:inset 3px 0 var(--acc)}
 .side-foot{position:absolute;bottom:18px;left:14px;right:14px;font-size:12px;color:var(--mut)}
 main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
-@media(max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}.brand{margin-bottom:8px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.side-foot{position:static;display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}}
+nav button{display:flex;align-items:center;gap:10px}nav .ni{flex:none;opacity:.85}nav .ns{display:none}
+@media(max-width:820px){.app{grid-template-columns:1fr}
+ aside{position:sticky;top:0;z-index:7;height:auto;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-right:0;border-bottom:1px solid var(--line)}
+ .brand{margin:0;flex:1;min-width:0;gap:8px}.brand svg{width:32px;height:32px}.brand b{font-size:19px}.brand small{display:none}
+ .side-foot{position:static;display:flex;gap:6px;align-items:center;margin:0;flex:none}.side-foot span{font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side-foot small{display:none}.side-foot .chip{min-height:36px;padding:6px 11px;font-size:12px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;gap:2px;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav button{flex:1 1 0;min-width:0;width:auto;flex-direction:column;gap:2px;justify-content:center;font-size:11px;padding:6px 2px;min-height:54px;text-align:center;white-space:nowrap;border-radius:10px}
+ nav button.on{box-shadow:inset 0 3px var(--acc)}nav .nl{display:none}nav .ns{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ main{padding:16px 14px calc(86px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+ .head h1{font-size:30px}.head{margin-bottom:14px}.box{border-radius:14px}
+ .acts .btn{flex:1 1 auto}}
+@media(max-width:400px){.side-foot span{display:none}}
+@media(max-width:820px){aside .side-foot{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px}aside .side-foot span{display:block;text-align:right;line-height:1.2}aside .side-foot .chip{justify-content:center}}
+@media(max-width:400px){aside .side-foot span{display:none}}
+.qbar[hidden],.inst[hidden]{display:none!important}
 </style>
 <div id="gate" class="gate"></div>
 <div class="app">
@@ -46,12 +69,12 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
   <div><b>Lakshan Pro</b><small>Face &amp; Palm Reading Studio</small></div>
  </div>
  <nav id="nav">
-  <button data-v="dash" class="on">Dashboard</button>
-  <button data-v="new">New reading</button>
-  <button data-v="hist">Clients &amp; history</button>
-  <button data-v="kb">Knowledge base</button>
-  <button data-v="set">Settings &amp; users</button>
- <button data-v="audit" data-admin hidden>Audit log</button>
+  <button data-v="dash" class="on"><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="nl">Dashboard</span><span class="ns">Home</span></button>
+  <button data-v="new"><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="nl">New reading</span><span class="ns">New</span></button>
+  <button data-v="hist"><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-8 0v1"/><circle cx="12" cy="8" r="3.5"/><path d="M20 19v-1a3 3 0 0 0-2.5-3M17 5.5a3 3 0 0 1 0 5"/></svg><span class="nl">Clients &amp; history</span><span class="ns">Clients</span></button>
+  <button data-v="kb"><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg><span class="nl">Knowledge base</span><span class="ns">Guide</span></button>
+  <button data-v="set"><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="nl">Settings &amp; users</span><span class="ns">Settings</span></button>
+ <button data-v="audit" data-admin hidden><svg class="ni" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="nl">Audit log</span><span class="ns">Audit</span></button>
  </nav>
  <div class="side-foot" id="who"></div>
 </aside>
@@ -872,7 +895,7 @@ function dash(){const R=S.readings,mo=today().slice(0,7);
  const pur={};R.forEach(r=>pur[r.client.purpose]=(pur[r.client.purpose]||0)+1);const pmax=Math.max(1,...Object.values(pur));
  M.innerHTML=`<section class="hero"><div><h1 style="font-size:clamp(32px,4.5vw,52px)">Read the face. Read the palm. Deliver a clear report.</h1>
  <p style="color:var(--mut);max-width:56ch">Upload a face photo and palm photos — the built-in AI measures facial proportions, reads hand shape and traces the major palm lines automatically, then writes a structured, printable consultation report.</p>
- <div class="acts"><button class="btn p" id="qn">Start new reading</button><button class="btn" id="qh">Open client history</button></div></div>
+ <div class="acts"><button class="btn p" id="qn">Start new reading</button><button class="btn" id="qh">Open client history</button><button class="btn inst" type="button" ${INST.ev?"":"hidden"}>Install app</button></div></div>
  <svg viewBox="0 0 320 260" aria-label="Face and palm outline illustration"><g fill="none" stroke-linecap="round">
  <ellipse cx="95" cy="125" rx="62" ry="82" stroke="#5fb8a3" stroke-width="2"/><path d="M33 98h124M33 152h124" stroke="#24403b" stroke-dasharray="4 5"/>
  <path d="M68 92q12-8 22 0M100 92q12-8 22 0" stroke="#eef2ec" stroke-width="2"/><circle cx="79" cy="108" r="5" fill="#eef2ec"/><circle cx="111" cy="108" r="5" fill="#eef2ec"/><path d="M95 112v26q-8 4 0 6" stroke="#eef2ec" stroke-width="2"/><path d="M80 168q15 10 30 0" stroke="#d9925f" stroke-width="2.4"/>
@@ -1236,6 +1259,7 @@ function setLimits(u){const L=u.lim||{},U=usage(u);$('mt').textContent='Reading 
   audit('QUOTA_SET',u.u,`Face ${f==null?'unlimited':f}, palm ${pa==null?'unlimited':pa} ${PER[per]}${reset?' · usage reset':''}`);toast('Limits saved for '+u.name);settings()}}
 function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
  M.innerHTML=`<div class="head"><div><h1>Settings &amp; users</h1><p>Signed in as ${esc(SEC.user.name)} (${roleName(SEC.user.role)}).</p></div></div>
+${installBox()}
  <div class="box"><h2>My password</h2><form id="cpw" class="grid"><input type="text" value="${esc(SEC.user.u)}" autocomplete="username" hidden>${adm?'':'<div><label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password" required></div>'}<div><label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password" required></div><div><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="cpb">Change password</button></div></div>
  ${adm?`<div class="box"><h2>Practitioner profile</h2><p class="note">Prints on every report header.</p><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
  <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Reading limit</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}${u.haspw===false?'<br><span class="note" style="color:#e6b35a">Needs a password – use Reset password</span>':''}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td>${u.role==='admin'?'<span class="note">Unlimited (administrator)</span>':`Face: ${qText('face',u)}<br>Palm: ${qText('palm',u)}`}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.role==='admin'?'':`<button class="btn" data-ql="${esc(u.u)}">Set limits</button>`}${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
@@ -1303,6 +1327,16 @@ const REF0=JSON.parse(JSON.stringify(AI.REF));let refN=0;
 function refreshRef(){const rows=S.readings.map(r=>r.faceAI&&r.faceAI.adv).filter(a=>a&&a.raw&&a.quality>=70&&Math.abs(a.pose.yaw)<0.15).map(a=>a.raw);refN=rows.length;
  const out={};Object.keys(REF0).forEach(k=>{const [m0,s0]=REF0[k];const v=rows.map(r=>r[k]).filter(x=>x!=null&&isFinite(x));const n=v.length;
   if(n<12){out[k]=[m0,s0];return}const m=v.reduce((a,x)=>a+x,0)/n,sd=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/n),w=n/(n+20);out[k]=[m*w+m0*(1-w),Math.max(s0*0.5,sd*w+s0*(1-w))]});AI.setRef(out)}
+/* ---------------- Install as an app (phone / tablet / computer) ---------------- */
+const INST={ev:null};const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST.ev=e;document.querySelectorAll('.inst').forEach(b=>b.hidden=false)});
+addEventListener('appinstalled',()=>{INST.ev=null;document.querySelectorAll('.inst').forEach(b=>b.hidden=true);toast('Lakshan Pro installed')});
+document.addEventListener('click',e=>{if(!e.target.closest('.inst')||!INST.ev)return;INST.ev.prompt();INST.ev.userChoice.finally(()=>{INST.ev=null;document.querySelectorAll('.inst').forEach(b=>b.hidden=true)})});
+function installBox(){if(standalone())return '<div class="box"><h2>App</h2><p class="note">You are using the installed Lakshan Pro app.</p></div>';const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ return `<div class="box"><h2>Use on mobile and computer</h2><p class="note">Lakshan Pro works in any browser on phone, tablet or computer, and can be installed like a normal app – own icon, full screen, same sign-in and same data on every device.</p>
+ <div class="acts"><button class="btn p inst" type="button" ${INST.ev?'':'hidden'}>Install app on this device</button></div>
+ <ul class="note" style="margin:10px 0 0;padding-left:18px">${ios?'<li><b>iPhone / iPad:</b> open this page in Safari → tap Share → <b>Add to Home Screen</b>.</li>':''}<li><b>Android:</b> Chrome menu ⋮ → <b>Install app</b> (or Add to Home screen).</li><li><b>Computer (Chrome / Edge):</b> click the install icon at the right of the address bar.</li>${ios?'':'<li><b>iPhone / iPad:</b> open in Safari → Share → <b>Add to Home Screen</b>.</li>'}</ul></div>`}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------------- Boot ---------------- */
 const start=async d=>{hotData=d;if(!window.crypto||!crypto.subtle){document.body.classList.add('locked');G().innerHTML='<div class="gcard"><h2>Secure connection needed</h2><p class="note">Open the application over https (your website) to use encryption and passwords.</p></div>';return}
  let st;try{st=await rpc('lk_status',{})}catch(e){document.body.classList.add('locked');G().innerHTML='<div class="gcard"><h2>Cannot reach the server</h2><p class="note">Lakshan Pro now keeps its data in the secure cloud. Check the internet connection, then reload this page.</p><button class="btn p" onclick="location.reload()">Reload</button></div>';return}

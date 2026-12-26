@@ -1,0 +1,16 @@
+{
+  "name": "Lakshan Pro – Face & Palm Reading Studio",
+  "short_name": "Lakshan Pro",
+  "description": "Professional face reading and palmistry studio with AI analysis, client history and printable reports.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1716",
+  "theme_color": "#12211f",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
