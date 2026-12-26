@@ -98,7 +98,7 @@ nav button{display:flex;align-items:center;gap:10px}nav .ni{flex:none;opacity:.8
 .feat .f p{margin:8px 0 0;font-size:14px;color:var(--mut);min-height:1em}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
 .pad{background:#0a1312;border:1px dashed var(--line);border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;min-height:240px}
-.pad canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.pad canvas{display:block;width:auto;height:auto;max-width:100%;max-height:72vh;margin:0 auto;touch-action:pan-x pan-y pinch-zoom}.pad.draw canvas{touch-action:none;cursor:crosshair}.pad.draw{outline:2px solid var(--acc);outline-offset:2px}
 .pad .empty{color:var(--mut);padding:30px;text-align:center;font-size:14px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:40px;display:inline-flex;gap:6px;align-items:center}
@@ -992,17 +992,18 @@ function padHTML(id,title){return `<div><h3>${title}</h3><div class="pad" id="${
  <div class="tools"><label class="btn p" style="display:inline-flex;align-items:center;margin:0">Upload photo<input type="file" accept="image/*" id="${id}_file" hidden></label>
  <button class="btn" type="button" id="${id}_cam" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg>Use camera</button><input type="file" accept="image/*" capture="${id==='face'?'user':'environment'}" id="${id}_capf" hidden>
  <button class="chip" id="${id}_ai">Re-run AI</button>
- ${id==='face'?`<button class="chip" data-ov="zones">Three zones</button><button class="chip" data-ov="map">Face map</button><button class="chip" data-ov="sym">Symmetry</button><button class="chip" data-ov="pts">AI points</button>`:`<button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
+ ${id==='face'?`<button class="chip" data-ov="zones">Three zones</button><button class="chip" data-ov="map">Face map</button><button class="chip" data-ov="sym">Symmetry</button><button class="chip" data-ov="pts">AI points</button>`:`<button class="chip" id="${id}_dm" aria-pressed="false">✏️ Draw on photo</button><button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
  ${id==='face'?'':`<div class="tools" id="${id}_cols">${LINES.map(([n,c],i)=>`<button class="chip ${i?'':'on'}" data-c="${c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`}</div>`}
 
 const ov={zones:false,map:false,sym:false,pts:false};
 function st(id,msg,kind){const e=$(id+'_st');if(e){e.textContent=msg;e.className='st '+(kind||'')}}
 const LN={heart:'heart',head:'head',life:'life',fate:'fate',sun:'sun'};
-async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 15 MB, once per visit).','busy');
+const breathe=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
+async function runFace(draw){if(!cur.faceImg)return;st('face','Analysing face… the first run loads the AI model (about 15 MB, once per visit).','busy');await breathe();
  try{const r=await AI.analyseFace(cur.faceImg);if(!(await qConsume('face'))){st('face',qMsg('face'),'err');return}cur.faceAI={m:r.metrics,lm:r.landmarks.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),warn:r.warn,adv:r.adv};applyAI('face',r.sel);showFaceMx();audit('AI_FACE',(cur.id||'new reading')+' · '+(cur.client.name||''),`${Object.keys(r.sel).length} features; photo quality ${r.adv.quality}/100`);
   st('face',`${Object.keys(r.sel).length} of ${FACE.length} features detected${r.adv.earsVisible?'':' (ears not visible)'}, plus feature-by-feature reading, three zones, symmetry, Five Elements and 12 palaces. Photo quality ${r.adv.quality}/100.`,r.adv.quality<70?'warn':'ok');draw&&draw()}
  catch(e){st('face',e.message||'Analysis failed','err')}}
-async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');
+async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(id,'Analysing palm… the first run loads the AI model (about 20 MB, once per visit).','busy');await breathe();
  try{const r=await AI.analysePalm(pd.img);if(!(await qConsume(id))){st(id,qMsg('palm'),'err');return}pd.strokes=pd.strokes.filter(s=>!s.auto).concat(r.strokes);cur.palmAI[side]={m:r.metrics,sel:r.sel,warn:r.warn};audit('AI_PALM',(cur.id||'new reading')+' · '+(cur.client.name||''),(side==='L'?'Left':'Right')+' palm; '+r.strokes.length+' lines traced');draw&&draw();pickPalm();
   const found=Object.keys(LN).filter(k=>r.sel[k]&&!(k==='fate'&&r.sel[k][0]===4)&&!(k==='sun'&&r.sel[k][0]===2));
   const dom=cur.client.hand==='Left'?'L':'R';
@@ -1048,11 +1049,11 @@ function setupPad(id,pd,side){quotaBar();const box=$(id+'_box');let img=null,col
    else strokes(x,pd.strokes,W,H)};
   if(!img||img.src!==src){img=new Image();img.onload=render;img.src=src}else render()};
  const bind=cv=>{if(id==='face')return;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drawing={c:col,p:[pt(e)]};pd.strokes.push(drawing)};
+  cv.onpointerdown=e=>{if(e.pointerType!=='mouse'&&!box.classList.contains('draw'))return;cv.setPointerCapture(e.pointerId);drawing={c:col,p:[pt(e)]};pd.strokes.push(drawing)};
   cv.onpointermove=e=>{if(!drawing)return;drawing.p.push(pt(e));draw()};
   cv.onpointerup=cv.onpointercancel=()=>{drawing=null;snap()}};
  const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
- const useImg=(d,how)=>{const kind=id==='face'?'face':'palm';if(needQ(id)&&quota(kind).left<=0&&!quota(kind).unl){st(id,qMsg(kind),'err');return toast(qMsg(kind))}QN.add(id);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();audit(how==='camera'?'PHOTO_CAPTURED':'PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),(id==='face'?'Face':id==='palmL'?'Left palm':'Right palm')+(how==='camera'?' (camera)':''));analyse_()};
+ const useImg=(d,how)=>{setTimeout(()=>{const e=$(id+'_st');e&&e.scrollIntoView({block:'nearest',behavior:'smooth'})},120);const kind=id==='face'?'face':'palm';if(needQ(id)&&quota(kind).left<=0&&!quota(kind).unl){st(id,qMsg(kind),'err');return toast(qMsg(kind))}QN.add(id);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();audit(how==='camera'?'PHOTO_CAPTURED':'PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),(id==='face'?'Face':id==='palmL'?'Left palm':'Right palm')+(how==='camera'?' (camera)':''));analyse_()};
  const onFile=how=>async e=>{const f=e.target.files[0];if(!f)return;{const kind=id==='face'?'face':'palm';if(needQ(id)&&!quota(kind).unl&&quota(kind).left<=0){e.target.value='';st(id,qMsg(kind),'err');return toast(qMsg(kind))}}st(id,'Preparing photo…','busy');const d=await readImg(f);e.target.value='';useImg(d,how)};
  $(id+'_file').onchange=onFile('upload');$(id+'_capf').onchange=onFile('camera');
  $(id+'_cam').onclick=async()=>{{const kind=id==='face'?'face':'palm';if(needQ(id)&&!quota(kind).unl&&quota(kind).left<=0){st(id,qMsg(kind),'err');return toast(qMsg(kind))}}if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!window.isSecureContext)return $(id+'_capf').click();
@@ -1060,7 +1061,8 @@ function setupPad(id,pd,side){quotaBar();const box=$(id+'_box');let img=null,col
  $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
  $(id+'_del').onclick=()=>{audit('PHOTO_REMOVED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
  if(id==='face'){document.querySelectorAll('[data-ov]').forEach(b=>{b.classList.toggle('on',ov[b.dataset.ov]);b.onclick=()=>{ov[b.dataset.ov]=!ov[b.dataset.ov];b.classList.toggle('on',ov[b.dataset.ov]);draw()}})}
- else{$(id+'_undo').onclick=()=>{pd.strokes.pop();draw()};$(id+'_clr').onclick=()=>{pd.strokes=[];draw()};
+ else{const fine=matchMedia('(pointer:fine)').matches,dm=$(id+'_dm');if(fine)dm.hidden=true;dm.onclick=()=>{const on=!box.classList.contains('draw');box.classList.toggle('draw',on);dm.classList.toggle('on',on);dm.setAttribute('aria-pressed',on);dm.textContent=on?'✏️ Drawing – tap to stop':'✏️ Draw on photo';if(on)toast('Draw with your finger. Tap the button again to scroll.')};
+  $(id+'_undo').onclick=()=>{pd.strokes.pop();draw()};$(id+'_clr').onclick=()=>{pd.strokes=[];draw()};
   $(id+'_cols').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$(id+'_cols').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
  if(id==='face'&&cur.faceAI)st(id,'Analysed – review the AI selections below.','ok');if(id!=='face'&&cur.palmAI[side])st(id,'Analysed – AI lines shown on the photo.','ok');
  draw()}
