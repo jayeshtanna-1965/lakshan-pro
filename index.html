@@ -644,7 +644,43 @@ const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('lakshanPro',1);r.o
 async function kvGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
 async function kvPut(k,v){const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function kvDel(k){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}
-async function persist(){try{if(!SEC.key)throw 0;await kvPut('state_enc',await aesEnc(SEC.key,enc.encode(JSON.stringify(S))));return true}catch(e){toast('Could not save – browser storage unavailable');return false}}
+/* ---------------- Cloud (Supabase) – everything is encrypted in the browser before it is sent ---------------- */
+const SB={url:'https://odmemwedybgmbtibzgrg.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kbWVtd2VkeWJnbWJ0aWJ6Z3JnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0OTg3ODQsImV4cCI6MjEwMTA3NDc4NH0.FpvcZk7UL32p9d925TS6XiHzyqausgRWEnxMHqpuSv0'};
+if(window.LK_API)SB.url=window.LK_API;
+async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('Cannot reach the server. Check the internet connection.')}
+ const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message}catch(e){}if(m==='SESSION'&&fn!=='lk_logout'){sessionEnded();throw new Error('Session ended')}throw new Error(m||('Server error '+r.status))}return t?JSON.parse(t):null}
+function sessionEnded(){if(!SEC.token)return;SEC.token=null;SEC.user=null;SEC.key=null;SEC.raw=null;showLogin('Your session has ended. Please sign in again.')}
+const J={w:x=>({salt:b64(x.salt),iter:x.iter,w:{iv:b64(x.w.iv),ct:b64(x.w.ct)}}),uw:x=>x&&({salt:unb64(x.salt),iter:x.iter,w:{iv:unb64(x.w.iv),ct:unb64(x.w.ct)}}),
+ e:o=>({iv:b64(o.iv),ct:b64(o.ct)}),ue:x=>({iv:unb64(x.iv),ct:unb64(x.ct)}),m:x=>x&&({kid:x.kid,ct:b64(x.ct)}),um:x=>x&&x.ct?{kid:x.kid,ct:unb64(x.ct)}:null};
+async function akey(str,salt){const b=await crypto.subtle.importKey('raw',enc.encode(str),'PBKDF2',false,['deriveBits']);return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},b,256)),x=>x.toString(16).padStart(2,'0')).join('')}
+const authKey=p=>akey(p,'lakshan-auth-v1'),rcKey=rc=>akey(normRec(rc),'lakshan-rc-v1'),spKey=sp=>akey(sp,'lakshan-sp-v1');
+async function encJ(o){return J.e(await aesEnc(SEC.key,enc.encode(JSON.stringify(o))))}
+async function decJ(x){return JSON.parse(dec.decode(await aesDec(SEC.key,J.ue(x))))}
+const SY={r:{},s:null,since:null};let persistQ=Promise.resolve(),VIEW='';
+async function persist(progress){const run=async()=>{if(!SEC.key||!SEC.token)return false;
+ try{const ids=new Set(),puts=[];for(const r of S.readings){ids.add(r.id);const h=await sha(JSON.stringify(r));if(SY.r[r.id]!==h)puts.push([r,h])}
+  const dels=isAdmin()?Object.keys(SY.r).filter(id=>!ids.has(id)):[];const sh=await sha(JSON.stringify(S.settings)),setChg=isAdmin()&&sh!==SY.s;
+  if(!puts.length&&!dels.length&&!setChg)return true;
+  const n=Math.max(1,puts.length);for(let i=0;i<n;i++){const it=puts[i];if(progress&&it)progress(i+1,puts.length);
+   await rpc('lk_sync',{token:SEC.token,puts:it?[{id:it[0].id,enc:await encJ(it[0])}]:[],dels:i===0?dels:[],settings:i===0&&setChg?await encJ(S.settings):null});if(it)SY.r[it[0].id]=it[1]}
+  dels.forEach(id=>delete SY.r[id]);if(setChg)SY.s=sh;return true}
+ catch(e){if(SEC.token)toast('Could not save to the cloud – '+e.message);return false}};return persistQ=persistQ.then(run,run)}
+async function openData(){const r=await rpc('lk_load',{token:SEC.token,since:null});S={settings:BLANK_SETTINGS(),readings:[],seq:+r.seq||0};SY.r={};
+ if(r.settings){try{S.settings=Object.assign(BLANK_SETTINGS(),await decJ(r.settings))}catch(e){}}SY.s=await sha(JSON.stringify(S.settings));
+ for(const x of r.readings){try{const o=await decJ(x.enc);S.readings.push(o);SY.r[o.id]=await sha(JSON.stringify(o))}catch(e){}}
+ S.readings.sort((a,b)=>String(a.id).localeCompare(String(b.id)));SY.since=r.now;meUpdate(r.me);if(r.lockMin)SEC.auth.lockMin=+r.lockMin;SEC.audit=[];if(isAdmin())await loadAudit().catch(()=>{})}
+async function refreshData(){if(!SEC.token||!SEC.key)return false;let ch=false;const r=await rpc('lk_load',{token:SEC.token,since:SY.since});const keep=new Set(r.ids);
+ for(const x of r.readings){try{const o=await decJ(x.enc),h=await sha(JSON.stringify(o));if(SY.r[o.id]===h)continue;const i=S.readings.findIndex(y=>y.id===o.id);if(i>=0)S.readings[i]=o;else S.readings.push(o);SY.r[o.id]=h;ch=true}catch(e){}}
+ const before=S.readings.length;S.readings=S.readings.filter(y=>keep.has(y.id)||!(y.id in SY.r));Object.keys(SY.r).forEach(id=>{if(!keep.has(id))delete SY.r[id]});if(S.readings.length!==before)ch=true;
+ if(r.settings){try{const st=await decJ(r.settings),h=await sha(JSON.stringify(Object.assign(BLANK_SETTINGS(),st)));if(h!==SY.s){S.settings=Object.assign(BLANK_SETTINGS(),st);SY.s=h;ch=true}}catch(e){}}
+ S.seq=Math.max(S.seq||0,+r.seq||0);SY.since=r.now;meUpdate(r.me);if(r.lockMin)SEC.auth.lockMin=+r.lockMin;if(ch)try{refreshRef()}catch(e){}return ch}
+function meUpdate(me){if(!me||!SEC.user)return;Object.assign(SEC.user,{name:me.name,role:me.role,lim:me.lim,use:me.use})}
+function setUsers(list){if(!list)return;const w=SEC.user&&SEC.user.wrap;SEC.auth.users=list;const me=list.find(x=>x.u===SEC.user.u);if(me){me.wrap=w;SEC.user=me}}
+async function loadAudit(){const rows=await rpc('lk_audit_list',{token:SEC.token});const L=[];
+ for(const x of rows){let e;try{e=x.body.startsWith('E:')?await decJ(JSON.parse(x.body.slice(2))):JSON.parse(x.body.slice(2))}catch(err){e={a:'UNREADABLE',u:'?',t:'',d:'Entry could not be decrypted'}}
+  L.push({i:x.i,ts:e.ts||x.ts,u:e.u||'',role:e.role||'',a:e.a||'',t:e.t||'',d:e.d||'',p:x.p,h:x.h,_b:x.body})}SEC.audit=L;return L}
+async function signIn(res,raw){SEC.token=res.token;SEC.auth={lockMin:+(res.meta&&res.meta.lockMin)||15,master:J.um(res.meta&&res.meta.master),users:res.users||[]};
+ const me=Object.assign({},res.me,{wrap:J.uw(res.me.wrap)});SEC.user=me;setUsers(res.users||[me]);await useKey(raw);await openData()}
 
 /* ---------------- Security: encryption, accounts, lock ---------------- */
 const enc=new TextEncoder(),dec=new TextDecoder(),ITER=210000;
@@ -662,14 +698,15 @@ const unOK=u=>/^[a-z0-9._@+-]{3,60}$/.test(u);
 const pwOK=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
 const roleName=r=>r==='admin'?'Administrator':'Practitioner';
 const isAdmin=()=>SEC.user&&SEC.user.role==='admin';
-async function saveAuth(){await kvPut('auth',SEC.auth)}
+async function saveAuth(){/* accounts are stored on the server; see rpc('lk_admin') */}
 /* Reading limits for non-administrator users */
 const PER={total:'in total',month:'per month',day:'per day'};
 const perKey=per=>{const d=today();return per==='day'?d:per==='month'?d.slice(0,7):'all'};
 function usage(u){const L=u.lim||{},k=perKey(L.per||'month');if(!u.use||u.use.p!==k)u.use={p:k,face:0,palm:0};return u.use}
 function quota(kind,u=SEC.user){if(!u||u.role==='admin')return{unl:true};const L=u.lim||{},lim=L[kind];if(lim==null||lim==='')return{unl:true};const used=usage(u)[kind]||0;return{unl:false,lim:+lim,used,left:Math.max(0,+lim-used),per:L.per||'month'}}
 const qText=(kind,u)=>{const q=quota(kind,u);return q.unl?'Unlimited':`${q.used} of ${q.lim} used ${PER[q.per]}`};
-async function useQuota(kind,what){const u=SEC.user;const q=quota(kind,u);if(q.unl)return true;if(q.left<=0)return false;const real=SEC.auth.users.find(x=>x.u===u.u)||u;usage(real)[kind]++;if(real!==u)u.use=real.use;await saveAuth();audit('QUOTA_USED',u.u,`${kind==='face'?'Face':'Palm'} reading ${q.used+1} of ${q.lim} ${PER[q.per]}${what?' · '+what:''}`);return true}
+async function useQuota(kind,what){const u=SEC.user;if(u.role==='admin')return true;let r;try{r=await rpc('lk_quota_use',{token:SEC.token,kind})}catch(e){toast(e.message);return false}
+ if(r.use)u.use=r.use;if(r.err==='LIMIT'){u.lim=Object.assign({},u.lim,{[kind]:r.lim});return false}if(r.unl)return true;audit('QUOTA_USED',u.u,`${kind==='face'?'Face':'Palm'} reading ${r.used} of ${r.lim} ${PER[(u.lim||{}).per||'month']}${what?' · '+what:''}`);return true}
 const qMsg=kind=>{const q=quota(kind);return `${kind==='face'?'Face':'Palm'} reading limit reached (${q.lim} ${PER[q.per]}). Please contact the administrator.`};
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -681,16 +718,15 @@ const SUPER={"kid":"m1-mxzzlyy0","pub":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
 async function wrapMaster(raw){const pk=await crypto.subtle.importKey('spki',unb64(SUPER.pub),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);return{kid:SUPER.kid,ct:new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pk,raw))}}
 async function unwrapMaster(pw){const k=await kdf(pw,unb64(SUPER.salt),SUPER.iter);const pk8=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(SUPER.iv)},k,unb64(SUPER.ct));
  const pk=await crypto.subtle.importKey('pkcs8',pk8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);return new Uint8Array(await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,SEC.auth.master.ct))}
-async function ensureMaster(){if(SEC.raw&&(!SEC.auth.master||SEC.auth.master.kid!==SUPER.kid)){SEC.auth.master=await wrapMaster(SEC.raw);await saveAuth()}}
+async function ensureMaster(){if(isAdmin()&&SEC.raw&&(!SEC.auth.master||SEC.auth.master.kid!==SUPER.kid)){SEC.auth.master=await wrapMaster(SEC.raw);await rpc('lk_admin',{token:SEC.token,op:'master',p:{master:J.m(SEC.auth.master)}})}}
 
 /* ---------------- Audit log (encrypted, hash-chained) ---------------- */
 async function sha(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),b=>b.toString(16).padStart(2,'0')).join('')}
 const aHash=e=>sha(JSON.stringify([e.i,e.ts,e.u,e.role,e.a,e.t,e.d,e.p]));
 let auditQ=Promise.resolve();
-function audit(a,t,d,anon){auditQ=auditQ.then(async()=>{if(!SEC.key)return;const L=SEC.audit,e={i:L.length+1,ts:new Date().toISOString(),u:anon?'(not signed in)':SEC.user?SEC.user.u:'system',role:anon?'':SEC.user?SEC.user.role:'',a,t:String(t||''),d:String(d||''),p:L.length?L[L.length-1].h:'GENESIS'};
- e.h=await aHash(e);L.push(e);await kvPut('audit_enc',await aesEnc(SEC.key,enc.encode(JSON.stringify(L))))}).catch(()=>{});return auditQ}
-async function verifyAudit(){let p='GENESIS';for(const e of SEC.audit){if(e.p!==p||await aHash(e)!==e.h)return e.i;p=e.h}return 0}
-async function preauth(entry){const L=(await kvGet('preauth'))||[];L.push({...entry,ts:new Date().toISOString()});await kvPut('preauth',L.slice(-200))}
+function audit(a,t,d,anon){const tok=SEC.token,key=SEC.key,usr=SEC.user;auditQ=auditQ.then(async()=>{if(!key||!tok)return;const e={ts:new Date().toISOString(),u:anon?'(not signed in)':usr?usr.u:'system',role:anon?'':usr?usr.role:'',a,t:String(t||''),d:String(d||'')};
+ const body='E:'+JSON.stringify(J.e(await aesEnc(key,enc.encode(JSON.stringify(e)))));const r=await rpc('lk_audit_add',{token:tok,bodies:[body]});if(usr&&usr.role==='admin'&&SEC.token===tok)SEC.audit.push(Object.assign(e,{i:r[0].i,p:r[0].p,h:r[0].h,_b:body}))}).catch(()=>{});return auditQ}
+async function verifyAudit(){await loadAudit();let p='GENESIS';for(const e of SEC.audit){if(e.p!==p||await sha(p+'|'+e._b)!==e.h)return e.i;p=e.h}return 0}
 const ACT={QUOTA_SET:'Reading limits changed',QUOTA_USED:'Reading allowance used',SETUP:'System set up',LOGIN:'Signed in',LOGIN_FAILED:'Failed sign-in',LOGOUT:'Signed out',LOCK:'Locked screen',AUTO_LOCK:'Auto-locked (inactivity)',UNLOCK:'Unlocked',
  READING_CREATED:'Reading created',READING_UPDATED:'Reading updated',READING_OPENED:'Reading opened',READING_DELETED:'Reading deleted',FOLLOWUP_STARTED:'Follow-up started',
  REPORT_VIEWED:'Report viewed',REPORT_PRINTED:'Report printed / PDF',REPORT_COPIED:'Report text copied',PHOTO_UPLOADED:'Photo uploaded',PHOTO_REMOVED:'Photo removed',
@@ -713,76 +749,89 @@ const G=()=>$('gate');let hotData=null;
 function gateShell(title,sub,body){document.body.classList.add('locked');G().innerHTML=`<div class="gcard"><div class="brand" style="justify-content:center"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="#d9925f" stroke-width="1.5"/><path d="M13 30c0-6 1-12 2-16m3 16c0-7 0-13 1-18m3 18c0-7 0-12 1-16m3 16c0-5 0-9 1-12M12 30c2 4 14 4 16 0" fill="none" stroke="#5fb8a3" stroke-width="1.6" stroke-linecap="round"/></svg><div><b>Lakshan Pro</b><small>Face &amp; Palm Reading Studio</small></div></div><h2>${title}</h2><p class="note">${sub}</p>${body}<p class="gerr" id="gerr" role="alert"></p></div>`}
 const gerr=m=>{const e=$('gerr');if(e)e.textContent=m};
 function busy(btn,on){if(btn){btn.disabled=on;btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent=on?'Please wait…':btn.dataset.t}}
-function showSetup(){gateShell('Secure set-up','Create the administrator account. Every start of the application will need a password, and all data will be encrypted on this device.',
+function lockMsg(r,what){return r.wait?`${what} Sign-in paused for ${r.wait} seconds.`:what}
+async function showSetup(){const local=await kvGet('auth').catch(()=>null);
+ if(local&&local.users&&local.users.length&&!showSetup.fresh){gateShell('Move to the cloud','This browser has Lakshan Pro data saved from before. Sign in with an administrator account of this browser to move all users, readings, photos and the audit log to the secure cloud. After that every user can sign in from any computer or phone.',
+  `<form id="gf"><label for="g_u">Administrator username (on this browser)</label><input id="g_u" required autocomplete="username" autocapitalize="none"><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Move my data to the cloud</button></form><p class="note" id="g_prog"></p><button class="linkb" id="g_fresh">Start fresh instead (do not move this browser's data)</button>`);
+  $('g_fresh').onclick=()=>{showSetup.fresh=true;showSetup()};
+  $('gf').onsubmit=async e=>{e.preventDefault();const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,usr=local.users.find(x=>x.u===u);
+   if(!usr||usr.role!=='admin'||!usr.active)return gerr('Enter the username and password of an active administrator of this browser.');busy($('gbtn'),true);let raw;
+   try{raw=await unwrapWith(p,usr.wrap)}catch(x){busy($('gbtn'),false);return gerr('Incorrect username or password.')}
+   const prog=m=>{$('g_prog').textContent=m};
+   try{await useKey(raw);prog('Reading data on this browser…');const st=await kvGet('state_enc'),au=await kvGet('audit_enc');
+    const Sl=st?JSON.parse(dec.decode(await aesDec(SEC.key,st))):{settings:BLANK_SETTINGS(),readings:[],seq:0},Al=au?JSON.parse(dec.decode(await aesDec(SEC.key,au))):[];
+    const rc=newRecovery(),others=local.users.filter(x=>x.u!==u).map(x=>({u:x.u,name:x.name,role:x.role,active:x.active,created:x.created,last:x.last,wrap:x.wrap?J.w(x.wrap):null,lim:x.lim||null}));
+    prog('Creating cloud accounts…');const ak=await authKey(p);
+    await rpc('lk_setup',{p:{admin:{u,name:usr.name,wrap:J.w(usr.wrap),auth:ak},others,rec:J.w(await wrapFor(normRec(rc),raw)),rc_key:await rcKey(rc),master:J.m(local.master&&local.master.kid===SUPER.kid?local.master:await wrapMaster(raw)),lockMin:local.lockMin||15,seq:Sl.seq||0}});
+    const res=await rpc('lk_login',{u,auth:ak});if(res.err)throw new Error('Could not sign in to the cloud');await signIn(res,raw);
+    S=Object.assign({settings:BLANK_SETTINGS(),readings:[],seq:0},Sl);await persist((i,n)=>prog(`Uploading reading ${i} of ${n} (with photos)…`));
+    await rpc('lk_seq_at_least',{token:SEC.token,n:S.seq||0});
+    for(let i=0;i<Al.length;i+=40){prog(`Uploading audit log ${Math.min(i+40,Al.length)} of ${Al.length}…`);const B=[];for(const x of Al.slice(i,i+40)){const e={ts:x.ts,u:x.u,role:x.role,a:x.a,t:x.t,d:(x.d?x.d+' ':'')+'[moved from browser]'};B.push('E:'+JSON.stringify(J.e(await aesEnc(SEC.key,enc.encode(JSON.stringify(e))))))}await rpc('lk_audit_add',{token:SEC.token,bodies:B})}
+    await kvPut('moved_to_cloud',new Date().toISOString());
+    await audit('SETUP',u,`Moved to cloud: ${S.readings.length} readings, ${local.users.length} users, ${Al.length} audit entries`);await audit('LOGIN',u,'First cloud sign-in');
+    const np=others.length?`<p class="note">Other users (${others.map(x=>esc(x.u)).join(', ')}) were moved too. Set a new password for each in Settings &amp; users → Reset password before they sign in.</p>`:'';
+    showRecovery(rc,enter,np)}
+   catch(x){busy($('gbtn'),false);prog('');gerr('Could not move the data: '+x.message)}};return}
+ gateShell('Secure set-up','Create the administrator account. Every start of the application will need a password. All data is encrypted in your browser before it is stored in the cloud, so users can sign in from any computer or phone.',
  `<form id="gf"><label for="g_c">Centre / practitioner name (prints on reports)</label><input id="g_c" autocomplete="organization">
  <label for="g_n">Administrator full name</label><input id="g_n" required autocomplete="name"><label for="g_u">Username (an e-mail address is fine)</label><input id="g_u" required autocomplete="username" autocapitalize="none" placeholder="e.g. jayesh.tanna@gmail.com">
  <label for="g_p">Password (min 8 characters, letters and numbers)</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm password</label><input id="g_p2" type="password" required autocomplete="new-password">
  <button class="btn p" id="gbtn">Create account and encrypt data</button></form>`);
  $('gf').onsubmit=async e=>{e.preventDefault();const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,n=$('g_n').value.trim();
   if(!unOK(u))return gerr('Username: 3–60 characters – letters, numbers, dot, dash, underscore or an e-mail address.');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');
-  busy($('gbtn'),true);const raw=crypto.getRandomValues(new Uint8Array(32)),rc=newRecovery();
-  SEC.auth={v:1,lockMin:15,users:[{u,name:n||u,role:'admin',active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,raw)}],rec:await wrapFor(normRec(rc),raw),master:await wrapMaster(raw)};
-  await useKey(raw);SEC.user=SEC.auth.users[0];const legacy=await kvGet('state');if(legacy&&legacy.readings)S=Object.assign(S,legacy);const c=$('g_c').value.trim();if(c&&!S.settings.name)S.settings.name=c;
-  await saveAuth();await persist();await kvDel('state');await audit('SETUP',u,`Administrator created${legacy&&legacy.readings?`; ${legacy.readings.length} existing readings encrypted`:''}`);await audit('LOGIN',u,'First sign-in');showRecovery(rc,enter)}}
-function showRecovery(rc,next){gateShell('Save your recovery code','If every password is forgotten, this code is the only way to unlock the data. Write it down and keep it somewhere safe – it is shown only once.',
- `<div class="rcode">${rc}</div><label class="chk"><input type="checkbox" id="g_ok"> I have written down the recovery code</label><button class="btn p" id="gbtn" disabled>Continue</button>`);
+  busy($('gbtn'),true);try{const raw=crypto.getRandomValues(new Uint8Array(32)),rc=newRecovery(),ak=await authKey(p);
+   await rpc('lk_setup',{p:{admin:{u,name:n||u,wrap:J.w(await wrapFor(p,raw)),auth:ak},others:[],rec:J.w(await wrapFor(normRec(rc),raw)),rc_key:await rcKey(rc),master:J.m(await wrapMaster(raw)),lockMin:15,seq:0}});
+   const res=await rpc('lk_login',{u,auth:ak});if(res.err)throw new Error('Sign-in failed');await signIn(res,raw);const c=$('g_c').value.trim();if(c)S.settings.name=c;await persist();
+   await audit('SETUP',u,'Administrator created');await audit('LOGIN',u,'First sign-in');showRecovery(rc,enter)}
+  catch(x){busy($('gbtn'),false);gerr(/Already set up/.test(x.message)?'The cloud is already set up. Reload the page to sign in.':'Set-up failed: '+x.message)}}}
+function showRecovery(rc,next,extra){gateShell('Save your recovery code','If every password is forgotten, this code is the only way to unlock the data. Write it down and keep it somewhere safe – it is shown only once.',
+ `<div class="rcode">${rc}</div>${extra||''}<label class="chk"><input type="checkbox" id="g_ok"> I have written down the recovery code</label><button class="btn p" id="gbtn" disabled>Continue</button>`);
  $('g_ok').onchange=e=>$('gbtn').disabled=!e.target.checked;$('gbtn').onclick=()=>next()}
-async function showLogin(msg){const lo=(await kvGet('lockout'))||{n:0,until:0};
+async function finishLogin(res,p,u,note){if(res.err){throw res}const w=J.uw(res.me.wrap);if(!w)throw{err:'NOPW'};const raw=await unwrapWith(p,w);await signIn(res,raw);try{await ensureMaster()}catch(e){}if(note!==false)await audit('LOGIN',u,note||'');enter()}
+function showLogin(msg){SEC.token=null;
  gateShell('Sign in','Enter your username and password to open the application.',`<form id="gf"><label for="g_u">Username</label><input id="g_u" required autocomplete="username" autocapitalize="none"><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Sign in</button></form><button class="linkb" id="g_fr">Forgot password? Reset with recovery code or super password</button><button class="linkb" id="g_fu">Forgot username?</button>`);
  if(msg)gerr(msg);$('g_fr').onclick=showRecover;$('g_fu').onclick=showForgotUser;setTimeout(()=>$('g_u')&&$('g_u').focus(),50);
- $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
-  const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,usr=SEC.auth.users.find(x=>x.u===u);busy($('gbtn'),true);
-  try{if(!usr||!usr.active)throw 0;const raw=await unwrapWith(p,usr.wrap);await useKey(raw);SEC.user=usr;await kvPut('lockout',{n:0,until:0});await openData();
-   const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
-   usr.last=new Date().toISOString();await saveAuth();try{await ensureMaster()}catch(e){}await audit('LOGIN',u,'');enter()}
-  catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u:u||'(blank)',why:!usr?'unknown user':!usr.active?'disabled account':'wrong password'});
-   gerr(n>=5?`Incorrect username or password. Sign-in paused for ${Math.min(900,30*2**(n-5))} seconds.`:'Incorrect username or password.');$('g_p').value=''}}}
-function showRecover(){gateShell('Reset password','Use the recovery code saved at set-up, or the super password, to set a new password for any user. If the username does not exist on this device yet, it is created as an administrator.',
+ $('gf').onsubmit=async e=>{e.preventDefault();const u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value;busy($('gbtn'),true);
+  try{const res=await rpc('lk_login',{u,auth:await authKey(p)});await finishLogin(res,p,u)}
+  catch(x){busy($('gbtn'),false);$('g_p').value='';
+   gerr(x.err==='WAIT'?`Too many failed attempts. Try again in ${x.wait} seconds.`:x.err==='NOPW'?'This account needs a new password. Ask the administrator to use Reset password in Settings & users.':x.err==='BAD'?lockMsg(x,'Incorrect username or password.'):x.message?x.message:'Incorrect username or password.')}}}
+function showRecover(){gateShell('Reset password','Use the recovery code saved at set-up, or the super password, to set a new password for any user. If the username does not exist yet, it is created as an administrator.',
  `<form id="gf"><div class="seg" role="radiogroup"><label><input type="radio" name="gm" value="rc" checked> Recovery code</label><label><input type="radio" name="gm" value="sp"> Super password</label></div>
  <label for="g_r" id="g_rl">Recovery code</label><input id="g_r" required autocomplete="off" autocapitalize="characters"><label for="g_u">Username to reset or create</label><input id="g_u" required autocapitalize="none" autocomplete="username" placeholder="e.g. jayesh.tanna@gmail.com"><label for="g_p">New password</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm new password</label><input id="g_p2" type="password" required autocomplete="new-password"><button class="btn p" id="gbtn">Reset password</button></form><button class="linkb" id="g_bk">Back to sign in</button>`);
  $('g_bk').onclick=()=>showLogin();
  $('gf').onchange=e=>{if(e.target.name!=='gm')return;const sp=e.target.value==='sp';$('g_rl').textContent=sp?'Super password':'Recovery code';const r=$('g_r');r.type=sp?'password':'text';r.value='';r.autocapitalize=sp?'none':'characters';r.dispatchEvent(new Event('input'));addEyes();const w=r.closest('.pwrap');if(w){const b=w.querySelector('.eye');b.hidden=!sp;b.innerHTML=EYE;b.classList.remove('on')}};
- $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
-  const sp=$('gf').querySelector('[name=gm]:checked').value==='sp',u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value;let usr=SEC.auth.users.find(x=>x.u===u),created=false;
-  if(!unOK(u))return gerr('Enter a valid username (3–60 characters, an e-mail address is fine).');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');
-  if(sp&&!SEC.auth.master)return gerr('Super password reset is not yet enabled on this device. An administrator must sign in once after the update.');busy($('gbtn'),true);
-  try{const raw=sp?await unwrapMaster($('g_r').value.trim()):await unwrapWith(normRec($('g_r').value),SEC.auth.rec);
-   if(!usr){usr={u,name:u===OWNER?'Jayesh Tanna':u,role:'admin',active:true,created:new Date().toISOString(),last:null};SEC.auth.users.push(usr);created=true}usr.wrap=await wrapFor(p,raw);usr.active=true;await saveAuth();await useKey(raw);SEC.user=usr;await kvPut('lockout',{n:0,until:0});await openData();
-   const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
-   await ensureMaster().catch(()=>{});if(created)await audit('USER_CREATED',u,'Administrator created with '+(sp?'super password':'recovery code'));await audit(sp?'PASSWORD_SUPER':'PASSWORD_RECOVERED',u,'');await audit('LOGIN',u,sp?'After super-password reset':'After recovery');enter()}
-  catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u,why:sp?'wrong super password':'wrong recovery code'});
-   gerr((sp?'Super password':'Recovery code')+' is not correct.'+(n>=5?` Reset paused for ${Math.min(900,30*2**(n-5))} seconds.`:''))}}}
+ $('gf').onsubmit=async e=>{e.preventDefault();const sp=$('gf').querySelector('[name=gm]:checked').value==='sp',u=$('g_u').value.trim().toLowerCase(),p=$('g_p').value,sec=$('g_r').value.trim();
+  if(!unOK(u))return gerr('Enter a valid username (3–60 characters, an e-mail address is fine).');if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');busy($('gbtn'),true);
+  try{const method=sp?'sp':'rc',key=sp?await spKey(sec):await rcKey(sec);const r=await rpc('lk_secret',{method,key});if(r.err)throw r;
+   let raw;if(sp){SEC.auth={master:J.um(r.master)};if(!SEC.auth.master)throw new Error('Super password is not set up for this data yet.');raw=await unwrapMaster(sec)}else raw=await unwrapWith(normRec(sec),J.uw(r.rec));
+   const ak=await authKey(p),rr=await rpc('lk_reset',{method,key,u,name:u===OWNER?'Jayesh Tanna':u,wrap:J.w(await wrapFor(p,raw)),auth:ak});if(rr.err)throw rr;
+   const res=await rpc('lk_login',{u,auth:ak});await finishLogin(res,p,u,false);if(rr.created)await audit('USER_CREATED',u,'Administrator created with '+(sp?'super password':'recovery code'));await audit(sp?'PASSWORD_SUPER':'PASSWORD_RECOVERED',u,'');await audit('LOGIN',u,sp?'After super-password reset':'After recovery')}
+  catch(x){busy($('gbtn'),false);gerr(x.err==='WAIT'?`Too many failed attempts. Try again in ${x.wait} seconds.`:x.err==='BAD'?lockMsg(x,(sp?'Super password':'Recovery code')+' is not correct.'):(x.message||'Reset failed'))}}}
 const OWNER='jayesh.tanna@gmail.com';
-function showForgotUser(){gateShell('Forgot username','Enter the super password to see every username on this device and reset a password.',
+function showForgotUser(){gateShell('Forgot username','Enter the super password to see every username and reset a password.',
  `<form id="gf"><label for="g_s">Super password</label><input id="g_s" name="super-pass" type="password" required autocomplete="new-password" spellcheck="false"><button class="btn p" id="gbtn">Show usernames</button></form><button class="linkb" id="g_bk">Back to sign in</button>`);
  $('g_bk').onclick=()=>showLogin();
- $('gf').onsubmit=async e=>{e.preventDefault();const lk=(await kvGet('lockout'))||{n:0,until:0};if(Date.now()<lk.until)return gerr(`Too many failed attempts. Try again in ${Math.ceil((lk.until-Date.now())/1000)} seconds.`);
-  if(!SEC.auth.master)return gerr('Super password is not yet enabled on this device. An administrator must sign in once after the update.');busy($('gbtn'),true);
-  let raw;try{raw=await unwrapMaster($('g_s').value)}catch(x){busy($('gbtn'),false);const n=lk.n+1;await kvPut('lockout',{n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0});await preauth({u:'(forgot username)',why:'wrong super password'});return gerr('Super password is not correct.')}
-  await kvPut('lockout',{n:0,until:0});await useKey(raw);await openData();
-  const pend=(await kvGet('preauth'))||[];for(const x of pend)await audit('LOGIN_FAILED',x.u,`Attempt at ${new Date(x.ts).toLocaleString('en-IN')}${x.why?' – '+x.why:''}`,1);await kvDel('preauth');
-  await audit('USERNAMES_SHOWN','','Super password used on sign-in screen',1);userPicker()}}
-function userPicker(){const U=SEC.auth.users,hasOwner=U.some(x=>x.u===OWNER);
- gateShell('Users on this device','Choose an account and set a new password. You will be signed in straight away.',
+ $('gf').onsubmit=async e=>{e.preventDefault();busy($('gbtn'),true);const sec=$('g_s').value;
+  try{const key=await spKey(sec),r=await rpc('lk_secret',{method:'sp',key});if(r.err)throw r;SEC.auth={master:J.um(r.master)};if(!SEC.auth.master)throw new Error('Super password is not set up for this data yet.');const raw=await unwrapMaster(sec);userPicker(r.users,key,raw)}
+  catch(x){busy($('gbtn'),false);gerr(x.err==='WAIT'?`Too many failed attempts. Try again in ${x.wait} seconds.`:x.err==='BAD'?lockMsg(x,'Super password is not correct.'):(x.message||'Failed'))}}}
+function userPicker(U,key,raw){const hasOwner=U.some(x=>x.u===OWNER);
+ gateShell('All users','Choose an account and set a new password. You will be signed in straight away.',
  `<div class="ulist">${U.map(u=>`<label class="uopt"><input type="radio" name="gu" value="${esc(u.u)}"><span><b>${esc(u.u)}</b><small>${esc(u.name)} · ${roleName(u.role)}${u.active?'':' · disabled'}</small></span></label>`).join('')}
  ${hasOwner?'':`<label class="uopt"><input type="radio" name="gu" value="${OWNER}"><span><b>${OWNER}</b><small>Create this administrator account</small></span></label>`}</div>
  <form id="gf"><label for="g_p">New password</label><input id="g_p" type="password" required autocomplete="new-password"><label for="g_p2">Confirm new password</label><input id="g_p2" type="password" required autocomplete="new-password"><button class="btn p" id="gbtn">Set password and sign in</button></form><button class="linkb" id="g_bk">Cancel</button>`);
  $('g_bk').onclick=()=>location.reload();
  $('gf').onsubmit=async e=>{e.preventDefault();const pick=G().querySelector('[name=gu]:checked');if(!pick)return gerr('Choose an account first.');const p=$('g_p').value;
   if(!pwOK(p))return gerr('Password must be at least 8 characters with letters and numbers.');if(p!==$('g_p2').value)return gerr('Passwords do not match.');busy($('gbtn'),true);
-  let usr=U.find(x=>x.u===pick.value),created=false;
-  if(!usr){usr={u:OWNER,name:'Jayesh Tanna',role:'admin',active:true,created:new Date().toISOString(),last:null};U.push(usr);created=true}
-  usr.wrap=await wrapFor(p,SEC.raw);usr.active=true;usr.last=new Date().toISOString();await saveAuth();SEC.user=usr;await ensureMaster().catch(()=>{});
-  if(created)await audit('USER_CREATED',usr.u,'Administrator created with super password');await audit('PASSWORD_SUPER',usr.u,'Via forgot username');await audit('LOGIN',usr.u,'After super-password reset');enter()}}
+  try{const u=pick.value,ak=await authKey(p),rr=await rpc('lk_reset',{method:'sp',key,u,name:u===OWNER?'Jayesh Tanna':u,wrap:J.w(await wrapFor(p,raw)),auth:ak});if(rr.err)throw rr;
+   const res=await rpc('lk_login',{u,auth:ak});await finishLogin(res,p,u,false);await audit('USERNAMES_SHOWN','','Super password used on sign-in screen');if(rr.created)await audit('USER_CREATED',u,'Administrator created with super password');await audit('PASSWORD_SUPER',u,'Via forgot username');await audit('LOGIN',u,'After super-password reset')}
+  catch(x){busy($('gbtn'),false);gerr(x.message||'Failed')}}}
 function showUnlock(){const u=SEC.user;gateShell('Locked',`Signed in as <b>${esc(u.name)}</b> (${roleName(u.role)}). Enter your password to continue.`,
  `<form id="gf"><input type="text" value="${esc(u.u)}" autocomplete="username" hidden><label for="g_p">Password</label><input id="g_p" type="password" required autocomplete="current-password"><button class="btn p" id="gbtn">Unlock</button></form><button class="linkb" id="g_sw">Sign out / switch user</button>`);
  setTimeout(()=>$('g_p')&&$('g_p').focus(),50);$('g_sw').onclick=logout;
  $('gf').onsubmit=async e=>{e.preventDefault();busy($('gbtn'),true);try{await unwrapWith($('g_p').value,u.wrap);SEC.locked=false;document.body.classList.remove('locked');G().innerHTML='';SEC.last=Date.now();audit('UNLOCK',u.u,'')}
   catch(x){busy($('gbtn'),false);audit('LOGIN_FAILED',u.u,'Wrong password on lock screen');gerr('Incorrect password.');$('g_p').value=''}}}
 function lock(auto){if(!SEC.user||SEC.locked)return;SEC.locked=true;audit(auto?'AUTO_LOCK':'LOCK',SEC.user.u,'');showUnlock()}
-async function logout(){if(SEC.user)await audit('LOGOUT',SEC.user.u,'');location.reload()}
-async function openData(){const st=await kvGet('state_enc');if(st){S=Object.assign({settings:BLANK_SETTINGS(),readings:[],seq:0},JSON.parse(dec.decode(await aesDec(SEC.key,st))))}
- const au=await kvGet('audit_enc');SEC.audit=au?JSON.parse(dec.decode(await aesDec(SEC.key,au))):[]}
+async function logout(){if(SEC.user)await audit('LOGOUT',SEC.user.u,'');await persistQ;if(SEC.token)await rpc('lk_logout',{token:SEC.token}).catch(()=>{});location.reload()}
 function enter(){SEC.locked=false;SEC.last=Date.now();document.body.classList.remove('locked');G().innerHTML='';renderWho();try{refreshRef()}catch(e){}
  const d=hotData;if(d&&d.cur&&d.cur.client&&(d.cur.client.name||Object.keys(d.cur.face||{}).length)){cur=Object.assign(blank(),d.cur);step=d.step||0;go('new',true)}else go('dash')}
 function renderWho(){const u=SEC.user;$('who').innerHTML=`<span>${esc(u.name)}<small>${roleName(u.role)}</small></span><button class="chip" id="b_lock">Lock</button><button class="chip" id="b_out">Sign out</button>`;
@@ -811,7 +860,10 @@ function age(dob){if(!dob)return '';const b=new Date(dob+'T00:00'),n=new Date();
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)};
 function go(v,keep){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='new'&&!keep){cur=blank();step=0}
- if(v==='audit'&&!isAdmin())v='dash';
+ if(v==='audit'&&!isAdmin())v='dash';VIEW=v;
+ if(v==='dash'||v==='hist')refreshData().then(ch=>{if(ch&&VIEW===v)({dash,hist})[v]()}).catch(()=>{});
+ if(v==='audit')loadAudit().then(()=>{if(VIEW==='audit')auditView()}).catch(()=>{});
+ if(v==='set'&&isAdmin())rpc('lk_admin',{token:SEC.token,op:'list',p:{}}).then(r=>{setUsers(r.users);if(VIEW==='set'&&!$('modal').style.display.includes('grid'))settings()}).catch(()=>{});
  ({dash,new:wizard,hist,kb,set:settings,audit:auditView})[v]();scrollTo(0,0)}
 
 /* ---------------- Dashboard ---------------- */
@@ -1145,7 +1197,7 @@ function diffR(o,n){if(!o)return 'New reading';const ch=[],k=(a,b)=>JSON.stringi
  if((o.palmL||{}).img!==(n.palmL||{}).img||(o.palmR||{}).img!==(n.palmR||{}).img)ch.push('palm photo');if(k((o.palmL||{}).strokes,(n.palmL||{}).strokes)||k((o.palmR||{}).strokes,(n.palmR||{}).strokes))ch.push('palm line marks');
  if(o.notes!==n.notes||o.advice!==n.advice)ch.push('notes / guidance');return ch.length?'Changed: '+ch.join('; '):'Saved without changes'}
 async function save(){const c=cur.client;if(!c.name.trim()){show(0);toast('Enter the client name first');$('c_name').focus();return}
- const isNew=!cur.id;if(isNew){S.seq=(S.seq||0)+1;cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0');cur.createdBy=SEC.user.u;cur.createdAt=new Date().toISOString()}
+ const isNew=!cur.id;if(isNew){try{S.seq=await rpc('lk_next_seq',{token:SEC.token})}catch(e){toast('Could not save – '+e.message);return}cur.id='LP-'+cur.date.slice(0,4)+'-'+String(S.seq).padStart(4,'0');cur.createdBy=SEC.user.u;cur.createdAt=new Date().toISOString()}
  cur.updatedBy=SEC.user.u;cur.updatedAt=new Date().toISOString();
  const i=S.readings.findIndex(r=>r.id===cur.id);const old=i>=0?S.readings[i]:null,detail=diffR(old,cur);const copy=JSON.parse(JSON.stringify(cur));if(i>=0)S.readings[i]=copy;else S.readings.push(copy);
  if(await persist()){toast('Saved '+cur.id);audit(isNew?'READING_CREATED':'READING_UPDATED',cur.id+' · '+c.name,detail)}try{refreshRef()}catch(e){}const h=M.querySelector('.head h1');if(h)h.textContent='Edit reading '+cur.id;if(step===3)paneReport()}
@@ -1180,37 +1232,37 @@ function setLimits(u){const L=u.lim||{},U=usage(u);$('mt').textContent='Reading 
  <p class="note" style="margin:10px 0 0">Used so far: face ${U.face||0}, palm ${U.palm||0}.</p><label class="chk"><input type="checkbox" id="ql_r"> Reset used count to zero</label>`;
  $('modal').style.display='grid';const close=()=>{$('modal').style.display='none';$('mb').textContent='';$('myes').textContent='Yes'};$('myes').textContent='Save limits';$('mno').onclick=close;
  $('myes').onclick=async()=>{const v=x=>{const t=$(x).value.trim();if(t==='')return null;const n=Math.floor(+t);return isFinite(n)&&n>=0?n:NaN};const f=v('ql_f'),pa=v('ql_p');if(Number.isNaN(f)||Number.isNaN(pa))return toast('Enter whole numbers (0 or more), or leave empty for unlimited');
-  const per=$('ql_per').value,reset=$('ql_r').checked,oldPer=(u.lim||{}).per;u.lim={face:f,palm:pa,per};if(reset||oldPer!==per)u.use=null;usage(u);await saveAuth();close();
+  const per=$('ql_per').value,reset=$('ql_r').checked;try{const res=await rpc('lk_admin',{token:SEC.token,op:'limits',p:{u:u.u,lim:{face:f,palm:pa,per},reset}});setUsers(res.users)}catch(e){return toast(e.message)}close();
   audit('QUOTA_SET',u.u,`Face ${f==null?'unlimited':f}, palm ${pa==null?'unlimited':pa} ${PER[per]}${reset?' · usage reset':''}`);toast('Limits saved for '+u.name);settings()}}
 function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / centre name'],['title','Title line'],['phone','Phone'],['email','Email'],['addr','Address']];
  M.innerHTML=`<div class="head"><div><h1>Settings &amp; users</h1><p>Signed in as ${esc(SEC.user.name)} (${roleName(SEC.user.role)}).</p></div></div>
  <div class="box"><h2>My password</h2><form id="cpw" class="grid"><input type="text" value="${esc(SEC.user.u)}" autocomplete="username" hidden>${adm?'':'<div><label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password" required></div>'}<div><label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password" required></div><div><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="cpb">Change password</button></div></div>
  ${adm?`<div class="box"><h2>Practitioner profile</h2><p class="note">Prints on every report header.</p><div class="grid">${F.map(([k,l])=>`<div><label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}"></div>`).join('')}</div><div class="acts"><button class="btn p" id="ssave">Save profile</button></div></div>
- <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Reading limit</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td>${u.role==='admin'?'<span class="note">Unlimited (administrator)</span>':`Face: ${qText('face',u)}<br>Palm: ${qText('palm',u)}`}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.role==='admin'?'':`<button class="btn" data-ql="${esc(u.u)}">Set limits</button>`}${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+ <div class="box"><h2>Users</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Reading limit</th><th>Actions</th></tr></thead><tbody>${SEC.auth.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${roleName(u.role)}</td><td>${u.active?'Active':'Disabled'}${u.haspw===false?'<br><span class="note" style="color:#e6b35a">Needs a password – use Reset password</span>':''}</td><td>${u.last?new Date(u.last).toLocaleString('en-IN'):'Never'}</td><td>${u.role==='admin'?'<span class="note">Unlimited (administrator)</span>':`Face: ${qText('face',u)}<br>Palm: ${qText('palm',u)}`}</td><td><div class="acts" style="margin:0"><button class="btn" data-rn="${esc(u.u)}">Rename</button>${u.role==='admin'?'':`<button class="btn" data-ql="${esc(u.u)}">Set limits</button>`}${u.u===SEC.user.u?'<span class="note">You</span>':`<button class="btn" data-rp="${esc(u.u)}">Reset password</button><button class="btn" data-tg="${esc(u.u)}">${u.active?'Disable':'Enable'}</button><button class="btn d" data-du="${esc(u.u)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>
  <h3 style="margin-top:18px">Add user</h3><form id="nu" class="grid"><div><label for="nu_n">Full name</label><input id="nu_n" required></div><div><label for="nu_u">Username</label><input id="nu_u" required autocapitalize="none"></div><div><label for="nu_r">Role</label><select id="nu_r"><option value="practitioner">Practitioner</option><option value="admin">Administrator</option></select></div><div><label for="nu_p">Temporary password</label><input id="nu_p" type="password" autocomplete="new-password" required></div></form><div class="acts"><button class="btn p" id="nub">Add user</button></div>
  <p class="note">Practitioners can create, view and print readings. Only administrators can delete readings, manage users, see the audit log, export or import backups and erase data.</p></div>
  <div class="box"><h2>Security</h2><div class="grid"><div><label for="alm">Auto-lock after inactivity</label><select id="alm">${[5,10,15,30,60].map(m=>`<option value="${m}" ${(SEC.auth.lockMin||15)==m?'selected':''}>${m} minutes</option>`).join('')}</select></div></div>
- <div class="acts"><button class="btn" id="rgen">Generate new recovery code</button></div><p class="note">All readings, photos and the audit log are encrypted (AES-256) on this device. Without a password or the recovery code they cannot be read.</p></div>
+ <div class="acts"><button class="btn" id="rgen">Generate new recovery code</button></div><p class="note">All readings, photos and the audit log are encrypted (AES-256) in the browser before they are stored in the cloud. The server never sees the key – without a password, the recovery code or the super password they cannot be read. Users can sign in from any computer or phone.</p></div>
  <div class="box"><h2>Face reading norms</h2><p class="note">After 12 good-quality saved readings, the face norms start adapting to your own clients automatically.</p><p><b>${refN}</b> readings used so far${refN<12?' – using built-in norms':''}.</p></div>
  <div class="box"><h2>Backup and restore</h2><p class="note">Backups are encrypted with a backup password you choose. Keep the file and the password safe.</p>
  <div class="acts"><button class="btn p" id="exp">Export encrypted backup</button><button class="btn" id="imp">Import backup</button><button class="btn d" id="wipe">Erase all readings</button></div><p class="note" id="bk"></p></div>`:''}`;
  $('cpb').onclick=async()=>{const p1=$('cp1').value;if(!pwOK(p1))return toast('New password: min 8 characters with letters and numbers');if(p1!==$('cp2').value)return toast('New passwords do not match');
-  if(!adm){try{await unwrapWith($('cp0').value,SEC.user.wrap)}catch(e){audit('LOGIN_FAILED',SEC.user.u,'Wrong current password while changing password');return toast('Current password is not correct')}}
-  SEC.user.wrap=await wrapFor(p1,SEC.raw);await saveAuth();audit('PASSWORD_CHANGED',SEC.user.u,adm?'Administrator – current password not required':'');['cp0','cp1','cp2'].forEach(i=>$(i)&&($(i).value=''));toast('Password changed')};
+  const nw=await wrapFor(p1,SEC.raw);try{const r=await rpc('lk_change_pw',{token:SEC.token,old_auth:adm?null:await authKey($('cp0').value),auth:await authKey(p1),wrap:J.w(nw)});if(r.err)return toast('Current password is not correct')}catch(e){return toast(e.message)}
+  SEC.user.wrap=nw;audit('PASSWORD_CHANGED',SEC.user.u,adm?'Administrator – current password not required':'');['cp0','cp1','cp2'].forEach(i=>$(i)&&($(i).value=''));toast('Password changed')};
  if(!adm)return;
  $('ssave').onclick=async()=>{const ch=F.filter(([k])=>s[k]!==$('s_'+k).value).map(([,l])=>l);F.forEach(([k])=>s[k]=$('s_'+k).value);if(await persist()){toast('Profile saved');audit('PROFILE_SAVED','',ch.join(', ')||'No changes')}};
  $('nub').onclick=async()=>{const n=$('nu_n').value.trim(),u=$('nu_u').value.trim().toLowerCase(),p=$('nu_p').value,r=$('nu_r').value;
   if(!n||!unOK(u))return toast('Enter a name and a username (3–60 characters, e-mail address allowed)');if(SEC.auth.users.some(x=>x.u===u))return toast('That username already exists');if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');
-  SEC.auth.users.push({u,name:n,role:r,active:true,created:new Date().toISOString(),last:null,wrap:await wrapFor(p,SEC.raw)});await saveAuth();audit('USER_CREATED',u,`${n}, ${roleName(r)}`);toast('User added');settings()};
+  try{const res=await rpc('lk_admin',{token:SEC.token,op:'add',p:{u,name:n,role:r,wrap:J.w(await wrapFor(p,SEC.raw)),auth:await authKey(p)}});setUsers(res.users)}catch(e){return toast(e.message)}audit('USER_CREATED',u,`${n}, ${roleName(r)}`);toast('User added');settings()};
  M.querySelector('tbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=k=>SEC.auth.users.find(x=>x.u===k),admins=()=>SEC.auth.users.filter(x=>x.role==='admin'&&x.active).length;
   if(d.rn)askText('Change username','New username for '+d.rn+' (an e-mail address is fine). The user signs in with this from now on.','New username',async v=>{v=v.trim().toLowerCase();if(!unOK(v))return toast('Username: 3–60 characters, e-mail address allowed');if(v===d.rn)return;if(find(v))return toast('That username already exists');
-   const u=find(d.rn);u.u=v;S.readings.forEach(r=>{if(r.createdBy===d.rn)r.createdBy=v;if(r.updatedBy===d.rn)r.updatedBy=v});await saveAuth();await persist();audit('USER_RENAMED',v,'Previously '+d.rn);toast('Username changed to '+v);renderWho();settings()},'email');
+   try{const res=await rpc('lk_admin',{token:SEC.token,op:'rename',p:{u:d.rn,nu:v}});if(SEC.user.u===d.rn)SEC.user.u=v;setUsers(res.users)}catch(e){return toast(e.message)}S.readings.forEach(r=>{if(r.createdBy===d.rn)r.createdBy=v;if(r.updatedBy===d.rn)r.updatedBy=v});await persist();audit('USER_RENAMED',v,'Previously '+d.rn);toast('Username changed to '+v);renderWho();settings()},'email');
   if(d.ql)setLimits(find(d.ql));
-  if(d.rp)askText('Reset password','Set a new temporary password for '+d.rp+'. Tell the user to change it after signing in.','New password',async p=>{if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');find(d.rp).wrap=await wrapFor(p,SEC.raw);find(d.rp).active=true;await saveAuth();audit('PASSWORD_RESET',d.rp,'');toast('Password reset');settings()});
-  if(d.tg){const u=find(d.tg);if(u.active&&u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');u.active=!u.active;saveAuth().then(()=>{audit(u.active?'USER_ENABLED':'USER_DISABLED',u.u,'');settings()})}
-  if(d.du){const u=find(d.du);if(u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');askPw('Delete user?','User '+u.u+' will be removed. Their past audit entries remain.',async()=>{SEC.auth.users=SEC.auth.users.filter(x=>x.u!==u.u);await saveAuth();audit('USER_DELETED',u.u,u.name);settings()})}};
- $('alm').onchange=async e=>{SEC.auth.lockMin=+e.target.value;await saveAuth();audit('AUTOLOCK_CHANGED','',e.target.value+' minutes');toast('Auto-lock updated')};
- $('rgen').onclick=()=>askPw('New recovery code','The old recovery code will stop working. Confirm with your password.',async()=>{const rc=newRecovery();SEC.auth.rec=await wrapFor(normRec(rc),SEC.raw);await saveAuth();audit('RECOVERY_REGENERATED','','');
+  if(d.rp)askText('Reset password','Set a new temporary password for '+d.rp+'. Tell the user to change it after signing in.','New password',async p=>{if(!pwOK(p))return toast('Password: min 8 characters with letters and numbers');try{const res=await rpc('lk_admin',{token:SEC.token,op:'reset_pw',p:{u:d.rp,wrap:J.w(await wrapFor(p,SEC.raw)),auth:await authKey(p)}});setUsers(res.users)}catch(e){return toast(e.message)}audit('PASSWORD_RESET',d.rp,'');toast('Password reset');settings()});
+  if(d.tg){const u=find(d.tg);if(u.active&&u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');const was=u.active;rpc('lk_admin',{token:SEC.token,op:'toggle',p:{u:u.u}}).then(res=>{setUsers(res.users);audit(was?'USER_DISABLED':'USER_ENABLED',u.u,'');settings()}).catch(e=>toast(e.message))}
+  if(d.du){const u=find(d.du);if(u.role==='admin'&&admins()<2)return toast('At least one active administrator is required');askPw('Delete user?','User '+u.u+' will be removed. Their past audit entries remain.',async()=>{try{const res=await rpc('lk_admin',{token:SEC.token,op:'delete',p:{u:u.u}});setUsers(res.users)}catch(e){return toast(e.message)}audit('USER_DELETED',u.u,u.name);settings()})}};
+ $('alm').onchange=async e=>{try{await rpc('lk_admin',{token:SEC.token,op:'lockmin',p:{v:+e.target.value}})}catch(x){return toast(x.message)}SEC.auth.lockMin=+e.target.value;audit('AUTOLOCK_CHANGED','',e.target.value+' minutes');toast('Auto-lock updated')};
+ $('rgen').onclick=()=>askPw('New recovery code','The old recovery code will stop working. Confirm with your password.',async()=>{const rc=newRecovery();try{await rpc('lk_admin',{token:SEC.token,op:'recovery',p:{rec:J.w(await wrapFor(normRec(rc),SEC.raw)),rc_key:await rcKey(rc)}})}catch(e){return toast(e.message)}audit('RECOVERY_REGENERATED','','');
   $('mt').textContent='New recovery code';$('mb').innerHTML=`<div class="rcode">${rc}</div><p>Write it down and keep it safe. It will not be shown again.</p>`;$('modal').style.display='grid';$('myes').textContent='Done';$('mno').hidden=true;$('myes').onclick=()=>{$('modal').style.display='none';$('mb').textContent='';$('myes').textContent='Yes';$('mno').hidden=false}});
  $('exp').onclick=()=>askText('Encrypted backup','Choose a password for this backup file (min 8 characters). You will need it to restore.','Backup password',async bp=>{if(!pwOK(bp))return toast('Backup password: min 8 characters with letters and numbers');
   try{const salt=crypto.getRandomValues(new Uint8Array(16)),o=await aesEnc(await kdf(bp,salt),enc.encode(JSON.stringify(S)));
@@ -1219,7 +1271,7 @@ function settings(){const s=S.settings,adm=isAdmin(),F=[['name','Practitioner / 
    audit('BACKUP_EXPORTED','',S.readings.length+' readings (encrypted)');$('bk').textContent='Encrypted backup downloaded. If nothing downloaded, this viewer blocks downloads – use the app on your own site.'}catch(e){toast('Download blocked in this viewer')}});
  $('imp').onclick=()=>$('importFile').click();
  $('wipe').onclick=()=>askPw('Erase all readings?','All readings and photos will be deleted. User accounts and the audit log are kept. Export a backup first.',async()=>{const n=S.readings.length;S.readings=[];S.seq=0;await persist();audit('DATA_ERASED','',n+' readings deleted');settings();toast('All readings erased')})}
-async function mergeBackup(d){d.readings.forEach(r=>{const i=S.readings.findIndex(x=>x.id===r.id);if(i>=0)S.readings[i]=r;else S.readings.push(r)});S.seq=Math.max(S.seq||0,d.seq||0);if(d.settings&&!S.settings.name)S.settings=d.settings;await persist();audit('BACKUP_IMPORTED','',d.readings.length+' readings merged');toast('Backup imported');settings()}
+async function mergeBackup(d){d.readings.forEach(r=>{const i=S.readings.findIndex(x=>x.id===r.id);if(i>=0)S.readings[i]=r;else S.readings.push(r)});S.seq=Math.max(S.seq||0,d.seq||0);try{await rpc('lk_seq_at_least',{token:SEC.token,n:S.seq})}catch(e){}if(d.settings&&!S.settings.name)S.settings=d.settings;await persist();audit('BACKUP_IMPORTED','',d.readings.length+' readings merged');toast('Backup imported');settings()}
 $('importFile').onchange=e=>{const f=e.target.files[0];if(!f||!isAdmin())return;const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch(x){return toast('Not a valid Lakshan Pro backup')}
  if(d.format==='lakshan-pro-encrypted-1')askText('Import encrypted backup',`Backup from ${new Date(d.created).toLocaleString('en-IN')} with ${d.readings} readings. Enter its backup password.`,'Backup password',async bp=>{
   try{const plain=JSON.parse(dec.decode(await aesDec(await kdf(bp,unb64(d.salt),d.iter),{iv:unb64(d.iv),ct:unb64(d.ct)})));ask('Import backup?',`Merge ${plain.readings.length} readings? Readings with the same ID are replaced.`,()=>mergeBackup(plain))}catch(x){toast('Wrong backup password')}});
@@ -1253,7 +1305,8 @@ function refreshRef(){const rows=S.readings.map(r=>r.faceAI&&r.faceAI.adv).filte
   if(n<12){out[k]=[m0,s0];return}const m=v.reduce((a,x)=>a+x,0)/n,sd=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/n),w=n/(n+20);out[k]=[m*w+m0*(1-w),Math.max(s0*0.5,sd*w+s0*(1-w))]});AI.setRef(out)}
 /* ---------------- Boot ---------------- */
 const start=async d=>{hotData=d;if(!window.crypto||!crypto.subtle){document.body.classList.add('locked');G().innerHTML='<div class="gcard"><h2>Secure connection needed</h2><p class="note">Open the application over https (your website) to use encryption and passwords.</p></div>';return}
- SEC.auth=await kvGet('auth');if(!SEC.auth)showSetup();else showLogin()};
+ let st;try{st=await rpc('lk_status',{})}catch(e){document.body.classList.add('locked');G().innerHTML='<div class="gcard"><h2>Cannot reach the server</h2><p class="note">Lakshan Pro now keeps its data in the secure cloud. Check the internet connection, then reload this page.</p><button class="btn p" onclick="location.reload()">Reload</button></div>';return}
+ if(!st.setup)showSetup();else showLogin()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
