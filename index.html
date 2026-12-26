@@ -113,6 +113,10 @@ main{padding:28px clamp(16px,3vw,40px);max-width:1280px;width:100%}
 .seg{display:flex;gap:6px;margin:6px 0 4px}.seg label{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;margin:0;color:var(--ink);font-size:14px;cursor:pointer}.seg input{width:16px;min-height:16px}.seg label:has(input:checked){border-color:var(--acc);background:#22403a}
 .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:6px 0}.chk input{width:18px;min-height:18px}
 .side-foot{display:grid;gap:8px}.side-foot span{color:var(--ink);font-size:14px}.side-foot small{display:block;color:var(--mut);font-size:12px}.side-foot .chip{justify-content:center}
+.cam{position:fixed;inset:0;background:#000d;z-index:10;display:grid;place-items:center;padding:12px}.camc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(720px,100%);max-height:100%;overflow:auto}
+.camh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.camh span{color:var(--mut);font-size:13px}
+.camv{position:relative;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;aspect-ratio:4/3;max-height:65vh}.camv video{width:100%;height:100%;object-fit:contain;display:block}.camv video.mir{transform:scaleX(-1)}
+.camg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camcd{position:absolute;font:600 72px Marcellus,serif;color:#fff;text-shadow:0 2px 12px #000}
 .warnrow td{color:#e6b35a}.btn:disabled{opacity:.6;cursor:wait}
 .tips{margin:12px 0;font-size:14px}.tips summary{cursor:pointer;color:var(--mut);min-height:32px}
 .advg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:start}.advg img{width:100%;border-radius:8px;border:1px solid #e3d8c9}.advg figure{margin:0}
@@ -902,6 +906,7 @@ function showPalmMx(){const el=$('palmMx');if(!el)return;const d=cur.client.hand
 function padHTML(id,title){return `<div><h3>${title}</h3><div class="pad" id="${id}_box"><div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div></div>
  <p class="st" id="${id}_st" role="status"></p>
  <div class="tools"><label class="btn p" style="display:inline-flex;align-items:center;margin:0">Upload photo<input type="file" accept="image/*" id="${id}_file" hidden></label>
+ <button class="btn" type="button" id="${id}_cam" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg>Use camera</button><input type="file" accept="image/*" capture="${id==='face'?'user':'environment'}" id="${id}_capf" hidden>
  <button class="chip" id="${id}_ai">Re-run AI</button>
  ${id==='face'?`<button class="chip" data-ov="zones">Three zones</button><button class="chip" data-ov="map">Face map</button><button class="chip" data-ov="sym">Symmetry</button><button class="chip" data-ov="pts">AI points</button>`:`<button class="chip" id="${id}_undo">Undo</button><button class="chip" id="${id}_clr">Clear marks</button>`}<button class="chip" id="${id}_del">Remove photo</button></div>
  ${id==='face'?'':`<div class="tools" id="${id}_cols">${LINES.map(([n,c],i)=>`<button class="chip ${i?'':'on'}" data-c="${c}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`}</div>`}
@@ -921,6 +926,27 @@ async function runPalm(side,pd,draw){if(!pd.img)return;const id='palm'+side;st(i
  catch(e){st(id,e.message||'Analysis failed','err')}}
 function pickPalm(){const d=cur.client.hand==='Left'?'L':'R';const p=cur.palmAI[d]||cur.palmAI[d==='L'?'R':'L'];if(p)applyAI('palm',p.sel);else{clearAI('palm');syncFeat('palm')}showPalmMx()}
 
+function openCam(facing,isFace){return new Promise(res=>{let stream=null,mode=facing,done=false;
+ const ov=document.createElement('div');ov.className='cam';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Camera');
+ ov.innerHTML=`<div class="camc"><div class="camh"><b>${isFace?'Face photo':'Palm photo'}</b><span id="cam_msg">Starting camera…</span></div>
+  <div class="camv"><video id="cam_v" playsinline muted autoplay></video>${isFace?'<svg class="camg" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="62" rx="30" ry="40" fill="none" stroke="#d9925f" stroke-width=".8" stroke-dasharray="3 2"/><line x1="22" y1="52" x2="78" y2="52" stroke="#5fb8a3" stroke-width=".4" stroke-dasharray="2 2"/></svg>':'<svg class="camg" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="18" y="12" width="64" height="106" rx="14" fill="none" stroke="#d9925f" stroke-width=".8" stroke-dasharray="3 2"/></svg>'}<div class="camcd" id="cam_cd"></div></div>
+  <p class="note" style="margin:8px 0 0">${isFace?'Look straight at the camera, face inside the oval, eyes on the line. Hair off forehead and ears, even light, no glasses.':'Hold the open palm flat inside the frame, fingers slightly spread, good light, no shadows.'}</p>
+  <div class="acts"><button class="btn p" id="cam_shot" disabled>Capture</button><button class="btn" id="cam_t">3-sec timer</button><button class="btn" id="cam_sw">Switch camera</button><button class="btn" id="cam_x">Cancel</button></div></div>`;
+ document.body.appendChild(ov);const v=ov.querySelector('#cam_v'),msg=ov.querySelector('#cam_msg');
+ const stop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+ const end=r=>{if(done)return;done=true;stop();ov.remove();document.removeEventListener('keydown',key);res(r)};
+ const key=e=>{if(e.key==='Escape')end(null)};document.addEventListener('keydown',key);
+ const start=async()=>{stop();ov.querySelector('#cam_shot').disabled=true;msg.textContent='Starting camera…';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:mode},width:{ideal:1920},height:{ideal:1080}},audio:false});
+   v.srcObject=stream;v.classList.toggle('mir',mode==='user');await v.play().catch(()=>{});msg.textContent='Ready';ov.querySelector('#cam_shot').disabled=false}
+  catch(e){const n=e&&e.name;msg.textContent=n==='NotAllowedError'?'Camera permission was blocked. Allow the camera from the lock icon in the address bar, then try again.':n==='NotFoundError'||n==='OverconstrainedError'?'No camera found on this device.':'Could not start the camera ('+(e&&e.message||n)+').';
+   if(n==='NotFoundError'&&/Android|iPhone|iPad/i.test(navigator.userAgent))end('fallback')}};
+ const shot=()=>{if(!v.videoWidth)return;const W=v.videoWidth,H=v.videoHeight,k=Math.min(1,1000/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');
+  if(mode==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);end(c.toDataURL('image/jpeg',.88))};
+ ov.querySelector('#cam_shot').onclick=shot;ov.querySelector('#cam_x').onclick=()=>end(null);
+ ov.querySelector('#cam_sw').onclick=()=>{mode=mode==='user'?'environment':'user';start()};
+ ov.querySelector('#cam_t').onclick=()=>{if(ov.querySelector('#cam_shot').disabled)return;const cd=ov.querySelector('#cam_cd');let n=3;cd.textContent=n;const t=setInterval(()=>{if(done)return clearInterval(t);n--;if(n>0)cd.textContent=n;else{clearInterval(t);cd.textContent='';shot()}},1000)};
+ start()})}
 function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1],drawing=null;
  const get=()=>id==='face'?cur.faceImg:pd.img;
  const draw=()=>{const src=get();if(!src){box.innerHTML='<div class="empty">No photo yet.<br>Upload a clear, well-lit image.</div>';return}
@@ -934,7 +960,11 @@ function setupPad(id,pd,side){const box=$(id+'_box');let img=null,col=LINES[0][1
   cv.onpointermove=e=>{if(!drawing)return;drawing.p.push(pt(e));draw()};
   cv.onpointerup=cv.onpointercancel=()=>{drawing=null;snap()}};
  const analyse_=()=>id==='face'?runFace(draw):runPalm(side,pd,draw);
- $(id+'_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();e.target.value='';audit('PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');analyse_()};
+ const useImg=(d,how)=>{if(id==='face')cur.faceImg=d;else{pd.img=d;pd.strokes=[]}draw();audit(how==='camera'?'PHOTO_CAPTURED':'PHOTO_UPLOADED',(cur.id||'new reading')+' · '+(cur.client.name||''),(id==='face'?'Face':id==='palmL'?'Left palm':'Right palm')+(how==='camera'?' (camera)':''));analyse_()};
+ const onFile=how=>async e=>{const f=e.target.files[0];if(!f)return;st(id,'Preparing photo…','busy');const d=await readImg(f);e.target.value='';useImg(d,how)};
+ $(id+'_file').onchange=onFile('upload');$(id+'_capf').onchange=onFile('camera');
+ $(id+'_cam').onclick=async()=>{if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!window.isSecureContext)return $(id+'_capf').click();
+  const d=await openCam(id==='face'?'user':'environment',id==='face');if(d==='fallback')return $(id+'_capf').click();if(d)useImg(d,'camera')};
  $(id+'_ai').onclick=()=>{if(!get())return toast('Upload a photo first');analyse_()};
  $(id+'_del').onclick=()=>{audit('PHOTO_REMOVED',(cur.id||'new reading')+' · '+(cur.client.name||''),id==='face'?'Face':id==='palmL'?'Left palm':'Right palm');if(id==='face'){cur.faceImg=null;cur.faceAI=null;clearAI('face');syncFeat('face');$('faceMx').textContent='';$('faceAdv').innerHTML=advPanel()}else{pd.img=null;pd.strokes=[];delete cur.palmAI[side];pickPalm()}st(id,'');box.innerHTML='';draw();snap()};
  if(id==='face'){document.querySelectorAll('[data-ov]').forEach(b=>{b.classList.toggle('on',ov[b.dataset.ov]);b.onclick=()=>{ov[b.dataset.ov]=!ov[b.dataset.ov];b.classList.toggle('on',ov[b.dataset.ov]);draw()}})}
